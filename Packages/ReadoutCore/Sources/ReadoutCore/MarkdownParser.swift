@@ -530,7 +530,7 @@ public enum MarkdownParser {
         switch node {
         case let t as Text: return t.string
         case let c as InlineCode: return c.code
-        case is InlineHTML: return ""
+        case let h as InlineHTML: return HTML.isTextTag(h.rawHTML, svg: false) && !HTMLRenderer.besideSVG(h) ? h.rawHTML : ""
         case is SoftBreak, is LineBreak: return " "
         case let s as SymbolLink: return s.destination ?? ""
         default: return node.children.map(headingText).joined()

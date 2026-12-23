@@ -9,6 +9,8 @@ struct MathProtector {
         let tex: String
         let display: Bool
         var footnote: Footnote? = nil
+        /// A character of the text that Markdown must not read (`~` in `3~5`).
+        var literal = false
     }
 
     /// A footnote reference to a defined id. Its number and anchor depend on
@@ -74,22 +76,42 @@ struct MathProtector {
     private static let containerPrefix = try! NSRegularExpression(
         pattern: #"^(?:[ \t]*(?:>|[-*+](?=[ \t])|\d{1,9}[.)](?=[ \t])))*[ \t]*"#)
 
-    /// `$$` opening a line's content (after its container prefix) and closed
-    /// on a later line of the same paragraph: display math over several
+    /// Whether a line may open multi-line display math: it holds `$$` or `\[`.
+    static func mayOpenDisplay(_ line: String) -> Bool {
+        FastBytes.contains(line, 0x24, 0x24) || FastBytes.contains(line, 0x5C, 0x5B)
+    }
+
+    /// The first `\]` in a line whose backslash is not itself escaped (`\\]`).
+    private static func bracketClose(_ s: Substring) -> Range<Substring.Index>? {
+        var i = s.startIndex
+        while let slash = s[i...].firstIndex(of: "\\") {
+            let next = s.index(after: slash)
+            guard next < s.endIndex else { return nil }
+            let after = s.index(after: next)
+            if s[next] == "]" { return slash..<after }
+            i = after
+        }
+        return nil
+    }
+
+    /// `$$` or `\[` opening a line's content (after its container prefix) and
+    /// closed (`$$`, `\]`) on a later line of the same paragraph: display math over several
     /// lines, which may hold what would otherwise be Markdown (`+ b`).
     /// Returns the opener's prefix, the TeX, the index of the closing line,
-    /// each following line's container prefix and the text after the closing `$$`.
+    /// each following line's container prefix and the text after the closing delimiter.
     static func displayBlock<S: StringProtocol>(_ lines: [S], at i: Int)
         -> (opener: String, tex: String, end: Int, prefixes: [String], rest: String)? {
-        guard lines[i].utf8.contains(0x24) /* $ */, i + 1 < lines.count else { return nil }
+        guard i + 1 < lines.count, lines[i].utf8.contains(where: { $0 == 0x24 || $0 == 0x5C }) else { return nil }
         let line = String(lines[i])
-        guard line.contains("$$") else { return nil }
+        guard mayOpenDisplay(line) else { return nil }
         let ns = line as NSString
         let p = MathProtector.containerPrefix.firstMatch(in: line, range: NSRange(location: 0, length: ns.length))?.range.length ?? 0
         let prefix = ns.substring(to: p), content = ns.substring(from: p)
-        guard content.hasPrefix("$$") else { return nil }
+        let bracket = content.hasPrefix("\\[")
+        guard bracket || content.hasPrefix("$$") else { return nil }
         let first = content.dropFirst(2)
-        guard !first.contains("$$") else { return nil }   // closed on this line: inline display math
+        func closer(_ s: Substring) -> Range<Substring.Index>? { bracket ? bracketClose(s) : s.range(of: "$$") }
+        guard closer(first) == nil else { return nil }   // closed on this line: inline display math
         // Following lines belong to the same containers: as many quote
         // markers, then the indentation of the opener's content.
         let quotes = prefix.filter { $0 == ">" }.count
@@ -123,10 +145,10 @@ struct MathProtector {
             // `  a` / `- $$` is two items.
             if lead.count < indent || quotesFound < quotes, Self.startsContainer(trimmed) { return nil }
             prefixes.append(taken)
-            if let close = rest.range(of: "$$") {
+            if let close = closer(rest) {
                 tex.append(String(rest[..<close.lowerBound]))
                 let joined = tex.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !joined.isEmpty else { return nil }
+                guard !joined.isEmpty, !bracket || looksLikeTeX(Array(joined)[...], display: true) else { return nil }
                 return (prefix, joined, j, prefixes, String(rest[close.upperBound...]))
             }
             tex.append(String(rest))
@@ -279,8 +301,47 @@ struct MathProtector {
         return nil
     }
 
+    /// CJK letters and CJK punctuation, as the inside of a regex character
+    /// class: what ends a bare address (`HTMLRenderer.urlRegex`, `bareURLEnd`).
+    static let cjkLetterClass = #"\x{3040}-\x{30FF}\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{20000}-\x{3FFFF}"#
+    static let cjkPunctuationClass = #"\x{2018}-\x{201F}\x{2026}\x{3000}-\x{303F}\x{FE30}-\x{FE4F}\x{FF01}-\x{FF0F}\x{FF1A}-\x{FF20}\x{FF3B}-\x{FF40}\x{FF5B}-\x{FF65}"#
+    private static func isCJKPunctuation(_ c: Character) -> Bool {
+        guard let v = c.unicodeScalars.first?.value, v >= 0x2018 else { return false }
+        switch v {
+        case 0x2018...0x201F, 0x2026, 0x3000...0x303F, 0xFE30...0xFE4F, 0xFF01...0xFF0F, 0xFF1A...0xFF20,
+             0xFF3B...0xFF40, 0xFF5B...0xFF65: return true
+        default: return false
+        }
+    }
+    private static func isCJKLetter(_ c: Character) -> Bool {
+        guard let v = c.unicodeScalars.first?.value, v >= 0x3040 else { return false }
+        switch v {
+        case 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF, 0x20000...0x3FFFF: return true
+        default: return false
+        }
+    }
+
+    /// A single `~` between two letters or digits is a range or a separator
+    /// (`3~5 天，成本 10~20 万`, `H~2~O`), never strikethrough, although GFM
+    /// would pair two of them and strike out what is between.
+    private static func joins(_ chars: [Character], at i: Int) -> Bool {
+        guard i > 0, i + 1 < chars.count else { return false }
+        func word(_ c: Character) -> Bool { c.isLetter || c.isNumber || c == "%" || c == "$" || c == "¥" || c == "￥" }
+        return word(chars[i - 1]) && word(chars[i + 1])
+    }
+
+    /// The `$` at `j` cannot close inline math: a name follows it, so it
+    /// starts one itself (`$HOME、$PATH`). An ordinal or plural ending may
+    /// follow math (`$n$th`, `$x$s`).
+    private static func startsVariable(_ chars: [Character], at j: Int) -> Bool {
+        var k = j + 1
+        while k < chars.count, chars[k].isASCII, chars[k].isLetter || chars[k].isNumber || chars[k] == "_" { k += 1 }
+        guard k > j + 1 else { return false }
+        return !["s", "th", "st", "nd", "rd"].contains(String(chars[(j + 1)..<k]))
+    }
+
     /// The end (exclusive) of a bare `http(s)://` or `www.` address at `i`,
-    /// up to the next white space or `<`.
+    /// up to the next white space or `<`, or the CJK text it runs into.
     private static func bareURLEnd(_ chars: [Character], at i: Int) -> Int? {
         if i > 0, chars[i - 1].isLetter || chars[i - 1].isNumber { return nil }
         func starts(_ s: String) -> Bool {
@@ -305,6 +366,8 @@ struct MathProtector {
         while k < chars.count, !chars[k].isWhitespace, chars[k] != "<" {
             // A footnote reference right after an address is not part of it.
             if chars[k] == "[", k + 1 < chars.count, chars[k + 1] == "^" { break }
+            if isCJKPunctuation(chars[k]) { break }
+            if isCJKLetter(chars[k]), !isCJKLetter(chars[k - 1]), !"/?=&#_+-".contains(chars[k - 1]) { break }
             k += 1
         }
         return k
@@ -316,7 +379,7 @@ struct MathProtector {
         let mayHaveFootnote = !footnoteIDs.isEmpty && Footnotes.mentions(line)
         let cjkEmphasis = emphasis && CJKEmphasis.mayApply(line)
         // Fast path: nothing that could start math or a footnote reference, or need a CJK emphasis marker.
-        if !mayHaveFootnote && !cjkEmphasis && !line.utf8.contains(UInt8(ascii: "$")) && !line.utf8.contains(UInt8(ascii: "\\")) { return line }
+        if !mayHaveFootnote && !cjkEmphasis && !line.utf8.contains(where: { $0 == UInt8(ascii: "$") || $0 == UInt8(ascii: "\\") || $0 == UInt8(ascii: "~") }) { return line }
         // By code point, not grapheme: `*` followed by a variation selector or
         // combining mark is one Character, and would hide or split a delimiter run.
         let chars = line.unicodeScalars.map(Character.init)
@@ -429,7 +492,7 @@ struct MathProtector {
                             let prevSpace = chars[j - 1].isWhitespace
                             let nextDigit = j + 1 < chars.count && chars[j + 1].isNumber
                             let nextDollar = j + 1 < chars.count && chars[j + 1] == "$"
-                            if !prevSpace && !nextDigit && !nextDollar { found = j }
+                            if !prevSpace && !nextDigit && !nextDollar && !Self.startsVariable(chars, at: j) { found = j }
                             break
                         }
                         j += 1
@@ -440,6 +503,12 @@ struct MathProtector {
                         continue
                     }
                 }
+            }
+            if c == "~", Self.joins(chars, at: i) {
+                spans.append(Span(tex: "~", display: false, literal: true))
+                out += "\(MathProtector.open)\(spans.count - 1)\(MathProtector.close)"
+                i += 1
+                continue
             }
             if cjkEmphasis && (c == "*" || c == "_") {
                 var run = 1
@@ -531,6 +600,8 @@ struct MathProtector {
                 let span = spans[n]
                 if let fn = span.footnote {
                     out += Footnotes.placeholder(fn.id)
+                } else if span.literal {
+                    out += HTML.escape(span.tex)
                 } else {
                     let cls = span.display ? "math math-display" : "math math-inline"
                     out += "<span class=\"\(cls)\" data-tex=\"\(HTML.escape(span.tex))\">\(HTML.escape(span.tex))</span>"
