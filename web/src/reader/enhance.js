@@ -4,7 +4,7 @@
 // lazily near the viewport.
 import * as hl from '../highlight.js';
 import { doc, root, strings, post, inViewport, prevItem, nextItem, WIDE, timed } from './core.js';
-import { keepPlace } from './anchor.js';
+import { keepPlace, settleLanding } from './anchor.js';
 import { waitingForChunk, skippedChunk } from './chunks.js';
 import { setupCode, keepColours, keptIn, forgetCode, askedBlocks, takeFresh, askOnScreen, newDocument, foldedCodeOf } from './code.js';
 import { hold, drop, shown, waits, pending, isCode, holdFirst, shownAnew, unpainted } from './holds.js';
@@ -20,10 +20,28 @@ export function enhance(el) {
   for (const r of el.querySelectorAll('.remote-img')) setupRemoteImage(r);
   for (const m of el.querySelectorAll('.mermaid-block')) { setupMermaid(m); diagrams.add(m); }
   if (el.querySelector('.math, .math-block')) renderMath(el);
-  for (const img of el.querySelectorAll('img')) if (!img.complete && !(img.getAttribute('width') && img.getAttribute('height'))) { images.push(img); sizeless = true; }
+  for (const img of el.querySelectorAll('img')) {
+    img.addEventListener('error', () => missing(img), { once: true });
+    if (!img.complete && !(img.getAttribute('width') && img.getAttribute('height'))) { images.push(img); sizeless = true; }
+  }
   setLang(el);
   markCjkEmphasis(el);
   markCodeBeforePunct(el);
+}
+
+/** An image whose file is not there: which file, in its place (the system's broken-image mark says nothing). */
+function missing(img) {
+  if (!img.isConnected || img.closest('.remote-img')) return;
+  const src = img.getAttribute('src') ?? '';
+  let path = src.replace(/^readout:\/\/file\//i, '/').replace(/[?#].*$/, '');
+  try { path = decodeURIComponent(path); } catch { /* as it is */ }
+  if (/^data:|^blob:/i.test(src) || !path) return;
+  const note = document.createElement('span');
+  note.className = 'img-missing';
+  note.title = path;
+  note.textContent = (strings.imageMissing || 'Image not found: %@').replace('%@', () => path.split('/').pop());
+  img.classList.add('missing');
+  img.after(note);
 }
 
 // Inline code right before full-width punctuation (`results/` 。): the
@@ -371,6 +389,7 @@ export function grows(x, change) {
   if (!landedOn.has(x)) return change();
   const at = landedOn.get(x);
   landedOn.delete(x);
+  settleLanding();
   const r = at?.isConnected ? at.getBoundingClientRect() : null;
   if (r && r.bottom > 0 && r.top < innerHeight) keepPlace(change, { anchor: { slot: +at.dataset.slot, offset: -r.top, ratio: 0 } });
   else keepPlace(change);

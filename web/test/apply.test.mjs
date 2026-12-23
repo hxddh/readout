@@ -1743,21 +1743,22 @@ const toEnd = () => page.evaluate(() => window.scrollTo(0, document.scrollingEle
   const a = await page.evaluate(() => window.readout.captureAnchor());
   await page.evaluate(p => window.readout.apply(p), fixPatch({ ops: [{ op: 'remove', slot: 39 }, { op: 'remove', slot: 40 }], deletions: [{ id: 2, after: 38, count: 2, preview: 'x' }] }));
   const nextTop = await topOf(41);
-  // A block straddling the edge grows: the share of it above the edge stays
-  // the same, so the line being read stays at the edge.
+  // A block straddling the edge grows at its end: the line being read stays
+  // where it is (7.0; its share above the edge was kept before, which moved
+  // the line by half of what was added).
   await toTop(20, -40);
   await page.waitForTimeout(300);
   const grow = await page.evaluate(() => {
     const r = document.querySelector('.blk[data-slot="20"]').getBoundingClientRect();
-    return { slot: window.readout.captureAnchor().slot, above: -r.top / r.height };
+    return { slot: window.readout.captureAnchor().slot, top: r.top, h: r.height };
   });
   await page.evaluate(p => window.readout.apply(p), fixPatch({ ops: [{ op: 'replace', slot: 20, html: `<p>para 20 ${'lorem ipsum dolor sit amet '.repeat(18)}</p>`, kind: 'paragraph', change: 'content' }] }));
   grow.after = await page.evaluate(() => {
     const r = document.querySelector('.blk[data-slot="20"]').getBoundingClientRect();
-    return { above: -r.top / r.height, h: r.height };
+    return { top: r.top, h: r.height };
   });
-  check('a block at the top edge keeps its share above the edge when it grows',
-    grow.slot === 20 && Math.abs(grow.after.above * grow.after.h - grow.above * grow.after.h) <= 2, JSON.stringify(grow));
+  check('a block at the top edge that grows at its end does not move',
+    grow.slot === 20 && grow.after.h > grow.h + 20 && Math.abs(grow.after.top - grow.top) <= 1, JSON.stringify(grow));
   // A block above the edge grows later (an image, a diagram): the text below it stays put.
   await toTop(10, -22);
   await page.waitForTimeout(300);

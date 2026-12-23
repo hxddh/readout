@@ -33,6 +33,8 @@
 "Load all images from %@" = "加载来自 %@ 的全部图片";
 "Mark All as Read" = "全部标为已读";
 "Minimize" = "最小化";
+"Back" = "返回";
+"Forward" = "前进";
 "Next Change" = "下一处变更";
 "Open Latest Agent File" = "打开最新的 Agent 文件";
 "Open Recent" = "打开最近使用";
@@ -74,6 +76,7 @@
 "You're Up to Date" = "已是最新版本";
 "Readout %@ is the latest version." = "Readout %@ 已是最新版本。";
 "Copy Link to Section" = "拷贝章节链接";
+"Image not found: %@" = "找不到图片：%@";
 "Could not load image: %@" = "图片加载失败：%@";
 "%@ Is Available…" = "%@ 现已推出…";
 "Unread change %d of %d: %@" = "未读变更 %d / %d：%@";

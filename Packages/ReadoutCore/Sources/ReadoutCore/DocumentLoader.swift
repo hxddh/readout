@@ -65,7 +65,7 @@ public final class DocumentLoader {
     /// page loads their grammars meanwhile).
     public func loadInitial(fenceLanguages: (@MainActor @Sendable ([String]) -> Void)? = nil,
                             _ completion: @escaping (ReadResult?) -> Void) {
-        read(fenceLanguages: fenceLanguages) { [weak self] result in
+        read(first: true, fenceLanguages: fenceLanguages) { [weak self] result in
             if let self, let result {
                 self.lastHash = result.hash
                 self.lastSize = result.size
@@ -109,7 +109,7 @@ public final class DocumentLoader {
     /// for the document), so the same text renders differently.
     public func forgetContent() { lastHash = nil }
 
-    private func read(fenceLanguages: (@MainActor @Sendable ([String]) -> Void)? = nil,
+    private func read(first: Bool = false, fenceLanguages: (@MainActor @Sendable ([String]) -> Void)? = nil,
                       _ completion: @escaping (ReadResult?) -> Void) {
         // Coalesce: if a parse is already running, queue the completion for
         // the follow-up read instead of queueing another full parse behind it.
@@ -139,9 +139,9 @@ public final class DocumentLoader {
                 result = ReadResult(doc: doc, hash: XXHash64.hash(data), size: data.count, decoded: decoded, sourcePath: source)
             }
             let finished = result
-            DispatchQueue.main.async { [weak self] in
-                MainActor.assumeIsolated { self?.finishRead(result: finished) }
-            }
+            let done: @MainActor @Sendable () -> Void = { [weak self] in self?.finishRead(result: finished) }
+            // The first read: as soon as the main thread, making the window, can take it.
+            if first { MainHandoff.post(done) } else { DispatchQueue.main.async { MainActor.assumeIsolated { done() } } }
         }
         // The initiating completion waits for this read like any other.
         pendingCompletions.append(completion)

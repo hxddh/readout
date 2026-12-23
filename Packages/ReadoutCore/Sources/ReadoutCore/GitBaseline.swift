@@ -96,7 +96,7 @@ public enum GitTools {
 public enum CommitNotice: Equatable, Sendable {
     /// What changed since the commit is marked.
     case marked
-    /// Most of it changed since: nothing is marked (a rewrite), and the
+    /// Most of it changed since (a rewrite), and the
     /// notice says against what, not only "This file was rewritten".
     case rewritten
 

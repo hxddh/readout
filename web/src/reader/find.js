@@ -14,6 +14,7 @@ import { noteLanding } from './marks.js';
 import { whenColoured } from './holds.js';
 import { cv } from './chunks.js';
 import { unfoldMatching } from './code.js';
+import { leaving } from './back.js';
 
 // Not the document's text: controls, the MathML copy of a formula (its
 // rendering is searched), a drawn diagram's source, a comparison panel.
@@ -422,7 +423,22 @@ function land(waited = false) {
     if (r.top >= 8 && r.bottom <= innerHeight - 8) return 0;
     return r.top - innerHeight / 3;
   };
-  aimAt(el, off, () => { noteLanding(el); pinLanding(el); }, innerHeight / 3);
+  leaving({ step: true });
+  aimAt(el, off, () => { noteLanding(el); pinLanding(el); showAcross(range); }, innerHeight / 3);
+}
+
+/** Code or a table wider than the column scrolls sideways to the match in it. */
+function showAcross(range) {
+  if (!range.startContainer.isConnected) return;
+  const box = range.startContainer.parentElement.closest('pre, .table-wrap, .math-block');
+  if (!box || box.scrollWidth <= box.clientWidth + 1) return;
+  const b = box.getBoundingClientRect(), r = range.getBoundingClientRect();
+  // (The first column of a wide table stays in place, over what scrolls under it.)
+  const pinned = box.matches('.table-wrap') ? box.querySelector('tr > :first-child') : null;
+  if (pinned?.closest('tr') && range.startContainer.parentElement.closest('tr > :first-child')) return;
+  const left = b.left + (pinned ? pinned.getBoundingClientRect().width : 0);
+  if (!r.width || (r.left >= left + 4 && r.right <= b.right - 12)) return;
+  box.scrollLeft += r.left - Math.max(left + 24, b.left + b.width / 3);
 }
 
 // While finding, an edit (an agent writing) is found in too: the count

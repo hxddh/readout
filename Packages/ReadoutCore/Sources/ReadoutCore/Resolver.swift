@@ -217,8 +217,10 @@ public struct FileResolver: ResourceResolver {
         return ResolvedImage(url: ReadoutURL.file(url.path), remote: false, width: size?.0, height: size?.1)
     }
 
+    /// A file, and where in it: `:42`, `:42:7`, `#L42`, or a range of lines
+    /// (`:104-106`, `#L104-L106`), which opens at its first.
     private static let pathPattern = try! NSRegularExpression(
-        pattern: #"^(~?[\w@.\-/]*[\w\-]\.[A-Za-z0-9]{1,10}|[\w@.\-]+/[\w@.\-/]+)(?::(\d+))?(?::(\d+))?$"#)
+        pattern: #"^(~?[\w@.\-/]*[\w\-]\.[A-Za-z0-9]{1,10}|[\w@.\-]+/[\w@.\-/]+)(?::(\d+)(?:[-–]\d+|:(\d+)(?:-[\d:]+)?)?|#L(\d+)(?:C\d+)?(?:-L?\d+(?:C\d+)?)?)?$"#)
 
     /// Could name a file (what `pathPattern` can match): no space, a dot or a
     /// slash, at most 300 characters. Byte checks, run for every code span:
@@ -236,7 +238,8 @@ public struct FileResolver: ResourceResolver {
         let raw = ns.substring(with: m.range(at: 1))
         // Avoid version numbers and bare domains like "1.2.3" or "example.com" without a slash.
         if !raw.contains("/") && raw.first?.isNumber == true { return nil }
-        let line = m.range(at: 2).location != NSNotFound ? Int(ns.substring(with: m.range(at: 2))) : nil
+        let lineRange = m.range(at: 2).location != NSNotFound ? m.range(at: 2) : m.range(at: 4)
+        let line = lineRange.location != NSNotFound ? Int(ns.substring(with: lineRange)) : nil
         let col = m.range(at: 3).location != NSNotFound ? Int(ns.substring(with: m.range(at: 3))) : nil
         guard let file = existingFile(raw) else { return nil }
         return PathReference(path: file.path, line: line, column: col)

@@ -61,6 +61,54 @@ enum HTML {
         return "blocked:" + destination[destination.index(after: colon)...]
     }
 
+    /// The elements a document's raw HTML may use. Any other name in angle
+    /// brackets is the document's text (`<your-token>`, `List<String>`), and
+    /// a browser would drop it without a trace.
+    private static let elements = Set("""
+        a abbr acronym address applet area article aside audio b basefont bdi bdo big blink blockquote body br button canvas \
+        caption center cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em \
+        fieldset figcaption figure font footer frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i img input ins \
+        kbd label legend li main map mark marquee math menu meter nav nobr noscript ol optgroup option output p \
+        param picture pre progress q rp rt ruby s samp search section select slot small source span strike strong \
+        sub summary sup svg table tbody td template tfoot th thead time tr track tt u ul var video wbr \
+        annotation mfrac mi mn mo mover mpadded mroot mrow mspace msqrt mstyle msub msubsup msup mtable mtd mtext mtr \
+        munder munderover semantics
+        """.split(separator: " ").map(String.init))
+    /// Elements that mean something only inside an `<svg>`: elsewhere
+    /// `<path>` is a placeholder.
+    private static let svgElements = Set("""
+        animate animatemotion animatetransform circle clippath defs desc ellipse feblend fecolormatrix fecomposite \
+        fedropshadow feflood fegaussianblur femerge femergenode feoffset filter foreignobject g image line \
+        lineargradient marker mask metadata mpath path pattern polygon polyline radialgradient rect set stop \
+        switch symbol text textpath tspan use view
+        """.split(separator: " ").map(String.init))
+    /// Elements that do nothing without attributes, and whose names agents
+    /// use for arguments: `convert <input> <output>`.
+    private static let argumentNames: Set<String> = ["area", "data", "img", "input", "output", "param", "slot", "source", "template", "track"]
+
+    /// Whether a tag's name is text to show, not HTML to render. `bare`: it
+    /// has no attributes. `svg`: it is in raw HTML with an `<svg>`.
+    static func isTextTag(_ name: String, bare: Bool, svg: Bool) -> Bool {
+        let lower = name.lowercased()
+        if svg, svgElements.contains(lower) { return false }
+        guard elements.contains(lower) else { return true }
+        if bare, argumentNames.contains(lower) { return true }
+        // `Promise<Button>`: a type, not `<button>` (which is written in one case).
+        return name.utf8.count > 1 && name != lower && name != name.uppercased()
+    }
+
+    /// Whether an inline tag as written (`<name>`, `</name>`) is shown as text.
+    static func isTextTag(_ raw: String, svg: Bool) -> Bool {
+        var rest = raw.dropFirst()
+        if rest.first == "/" { rest = rest.dropFirst() }
+        guard raw.first == "<", let c = rest.first, c.isASCII, c.isLetter else { return false }
+        let name = rest.prefix(while: { !$0.isWhitespace && $0 != "/" && $0 != ">" })
+        let bare = rest.dropFirst(name.count).allSatisfy { $0.isWhitespace || $0 == "/" || $0 == ">" }
+        return isTextTag(String(name), bare: bare, svg: svg)
+    }
+
+    static func hasSVG(_ raw: String) -> Bool { raw.range(of: "<svg", options: .caseInsensitive) != nil }
+
     /// Raw HTML with its tags' event handlers removed, `javascript:` in an
     /// attribute's value turned into `blocked:`, and ids and names the page
     /// keeps for itself (ro-* chrome, mmd-* and ro-mmd-* diagram drawings)
@@ -68,8 +116,9 @@ enum HTML {
     /// attribute as HTML reads them: text between tags is the document's
     /// (`<pre>retry once = true</pre>` keeps every word), and so is the rest
     /// of a value (`href="/x/online=1"`). The page's Content-Security-Policy
-    /// runs no inline handler whatever this misses.
-    static func scrubTags(_ raw: String) -> String {
+    /// runs no inline handler whatever this misses. A name that is no HTML
+    /// element (`isTextTag`) is shown as written.
+    static func scrubTags(_ raw: String, svg: Bool = false) -> String {
         let u = Array(raw.utf8)
         guard u.contains(0x3C) else { return raw }
         let n = u.count
@@ -89,6 +138,14 @@ enum HTML {
             let nameStart = i
             i += 2
             while i < n, !isSpace(u[i]), u[i] != 0x2F, u[i] != 0x3E { i += 1 }
+            var afterName = i
+            while afterName < n, isSpace(u[afterName]) || u[afterName] == 0x2F { afterName += 1 }
+            let letters = nameStart + (u[nameStart + 1] == 0x2F ? 2 : 1)
+            if isTextTag(String(decoding: u[letters..<i], as: UTF8.self), bare: afterName >= n || u[afterName] == 0x3E, svg: svg) {
+                out.append(contentsOf: Array("&lt;".utf8))
+                out.append(contentsOf: u[(nameStart + 1)..<i])
+                continue   // the rest of it is text, up to the next tag
+            }
             out.append(contentsOf: u[nameStart..<i])
             // Its attributes, to the tag's `>` (or the end of the text).
             while i < n, u[i] != 0x3E {
@@ -147,12 +204,12 @@ enum HTML {
     /// raw HTML cannot phone home without the reader's consent — the same
     /// gate Markdown images go through. Local `src` paths are resolved like
     /// Markdown images' (relative to the document), when a resolver is given.
-    static func sanitize(_ raw: String, resolver: ResourceResolver? = nil) -> String {
+    static func sanitize(_ raw: String, resolver: ResourceResolver? = nil, svg: Bool = false) -> String {
         var s = raw
         // GFM tagfilter: neutralize the opening "<" and keep the tag as written (<XMP stays XMP).
         s = deniedTagPattern.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length),
                                                       withTemplate: "&lt;$1")
-        s = scrubTags(s)
+        s = scrubTags(s, svg: svg || hasSVG(raw))
         s = gateRemoteMedia(s, resolver: resolver)
         return s
     }

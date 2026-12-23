@@ -103,12 +103,19 @@ struct HTMLRenderer {
         case is LineBreak:
             return "<br>"
         case let h as InlineHTML:
-            return HTML.sanitize(h.rawHTML, resolver: resolver)
+            return HTML.sanitize(h.rawHTML, resolver: resolver, svg: Self.besideSVG(h))
         case let s as SymbolLink:
             return "<code>\(HTML.escape(s.destination ?? ""))</code>"
         default:
             return inline(node)
         }
+    }
+
+    /// Inline HTML in a paragraph that draws an `<svg>`: `<path …>` there is
+    /// an element. (Looked up only for a tag that would otherwise be text.)
+    static func besideSVG(_ h: InlineHTML) -> Bool {
+        guard HTML.isTextTag(h.rawHTML, svg: false), !HTML.isTextTag(h.rawHTML, svg: true), let parent = h.parent else { return false }
+        return parent.children.contains { ($0 as? InlineHTML).map { HTML.hasSVG($0.rawHTML) } ?? false }
     }
 
     private func image(_ img: Image) -> String {
@@ -133,10 +140,19 @@ struct HTMLRenderer {
     /// GFM extended autolinks: http(s) URLs, `www.` hosts and email addresses.
     /// Trailing punctuation (ASCII and CJK) is left out of the link, and so
     /// are the private-use tokens standing for math and footnote references.
-    private static let urlRegex = try! NSRegularExpression(
-        pattern: #"\b(?:https?|ftp)://[^\s<>"'`\x{E000}-\x{E004}]+[^\s<>"'`\x{E000}-\x{E004}.,;:!?)\]}，。；：！？）】]"#
-            + #"|(?<![\w.@/:-])www\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?:[/?#][^\s<>"'`\x{E000}-\x{E004}]*[^\s<>"'`\x{E000}-\x{E004}.,;:!?)\]}，。；：！？）】])?"#
-            + #"|(?<![\w.+-])[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9_-]+)*\.[A-Za-z0-9_-]*[A-Za-z](?![-_\w])"#)
+    /// Chinese and Japanese run on without a space, so an address ends at
+    /// their punctuation, and at a CJK character unless it starts a part of
+    /// the address (`/wiki/中文`, `?q=中文`): `…/pull/12。合并后` links the pull request.
+    private static let urlRegex: NSRegularExpression = {
+        let cjk = MathProtector.cjkLetterClass
+        let no = #"\s<>"'`\x{E000}-\x{E004}"# + MathProtector.cjkPunctuationClass
+        let inner = "(?:[^\(no)\(cjk)]|(?<=[/?=&#_+\(cjk)-])[\(cjk)])"
+        let last = "(?:[^\(no)\(cjk).,;:!?)\\]}]|(?<=[/?=&#_+\(cjk)-])[\(cjk)])"
+        return try! NSRegularExpression(
+            pattern: #"\b(?:https?|ftp)://"# + inner + "+" + last
+                + #"|(?<![\w.@/:-])www\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?:[/?#]"# + "\(inner)*\(last))?"
+                + #"|(?<![\w.+-])[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9_-]+)*\.[A-Za-z0-9_-]*[A-Za-z](?![-_a-zA-Z0-9])"#)
+    }()
 
     /// `&amp;` followed by letters and digits just before a `;` reads as an entity reference: GFM leaves it out of the link.
     private static let trailingEntity = try! NSRegularExpression(pattern: #"&[A-Za-z0-9]+$"#)
@@ -298,7 +314,9 @@ struct HTMLRenderer {
         var cls = ""
         if let cb = item.checkbox {
             cls = " class=\"task\""
-            body += "<span class=\"task-box\(cb == .checked ? " checked" : "")\" aria-hidden=\"true\"></span>"
+            // A checkbox to VoiceOver ("checked", in the reader's language), which nothing can press.
+            let on = cb == .checked
+            body += "<span class=\"task-box\(on ? " checked" : "")\" role=\"checkbox\" aria-checked=\"\(on)\" aria-disabled=\"true\"></span>"
         }
         body += children(item, tight: tight)
         return "<li\(cls)>\(body)</li>"

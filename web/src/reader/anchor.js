@@ -5,6 +5,7 @@ import { doc, slots, heights, trace, keptScroll, onKeptScroll, isChunk, nextItem
 import { scheduleRail } from './rail.js';
 import { forceLayout, laidOut, estimateOf, neverLaidOut, cv, scrolledTo } from './chunks.js';
 import { holdJump } from './enhance.js';
+import { lineAtTop, lineMoved } from './textmap.js';
 
 /** First block whose bottom edge is below the top of the viewport. */
 function topBlock() {
@@ -46,6 +47,27 @@ export function captureAnchor() {
 }
 
 /**
+ * The anchor's own block is about to be edited: the line the reader is on in
+ * it is what stays in place (a line added to long code or a table below must
+ * not move it, one added above must move the page), not a share of its
+ * height. A block whose top shows keeps its top.
+ */
+export function holdLine(a) {
+  const el = slots.get(a.slot);
+  if (!el) return;
+  a.edited = true;
+  a.line = a.offset > 8 ? lineAtTop(el) : null;
+}
+
+/** How far below its place `a`'s block `el` is, by the line held, its top, or (`changed`: reflowed) the share of it above. */
+function missOf(a, el, changed) {
+  const r = el.getBoundingClientRect();
+  if (!changed) return r.top + a.offset;
+  if (a.edited && a.offset <= 8) return r.top + a.offset;
+  return (a.line && lineMoved(el, a.line)) ?? r.top + a.ratio * r.height;
+}
+
+/**
  * Returns whether the reader is back at the anchor: its own block was there,
  * and the page could scroll to put it where it was (a document cut short
  * cannot scroll that far).
@@ -55,10 +77,10 @@ export function restoreAnchor(a, changedSlots) {
   const el = slots.get(a.slot);
   if (el) {
     forceLayout(el);
-    const r = el.getBoundingClientRect();
-    const want = changedSlots.has(a.slot) ? a.ratio * r.height : a.offset;
-    keepBy(r.top + want);
-    return slots.has(a.slot) && Math.abs(el.getBoundingClientRect().top + want) <= 1;
+    const miss = missOf(a, el, changedSlots.has(a.slot));
+    const y = document.scrollingElement.scrollTop;
+    keepBy(miss);
+    return Math.abs(miss - (document.scrollingElement.scrollTop - y)) <= 1;
   }
   // The anchor block is gone: the block that followed it takes its place at
   // the top (or, at the end of the document, the one before it ends there).
@@ -95,9 +117,7 @@ function keepBy(dy) {
  */
 export function anchorMiss(a, changedSlots) {
   const el = a && slots.get(a.slot);
-  if (!el) return 0;
-  const r = el.getBoundingClientRect();
-  return r.top + (changedSlots.has(a.slot) ? a.ratio * r.height : a.offset);
+  return el ? missOf(a, el, changedSlots.has(a.slot)) : 0;
 }
 
 /** `el`'s height (and its chunk's) taken as they are now, after a change whose place the caller kept. */
@@ -132,8 +152,10 @@ export function rebaselineHeights() {
  * the end of the document stays at the end (and so keeps following).
  */
 export function keepPlace(change, { ratio = false, anchor = captureAnchor(), bottom = atBottom() } = {}) {
+  dropLeftLanding();
   change();
   holdPlace(anchor, bottom, ratio);
+  repin();
   rebaselineHeights();
 }
 
@@ -210,19 +232,44 @@ let settleQueued = false;
 
 /**
  * Where a jump landed (N, an outline click) stays put while the blocks
- * around it are laid out, for as long as the jump aims (or until the reader
- * scrolls): blocks above it that change size grow or shrink upward. Its own
+ * around it are laid out and drawn (a diagram can take seconds), until the
+ * reader scrolls: blocks above it that change size grow or shrink upward. Its own
  * top is kept, not a sum of the changes above it: near the end of the page
  * the page growing shorter has moved the scroll position already.
  */
-let landed = null;   // {el, top, until, y}: its top on screen, and where the page was left
+let landed = null;   // {el, top, y, until}: its top on screen, and where the page was left
 // The page at its end: a scroll position moved since a jump left it may be
 // the page growing shorter (a chunk near the end laid out), not the reader.
 export const atEnd = () => { const se = document.scrollingElement; return se.scrollTop >= se.scrollHeight - window.innerHeight - 1; };
 onKeptScroll(dy => { if (landed) landed.y += dy; });
 export function pinLanding(el) {
   landed = cv()
-    ? { el, top: el.getBoundingClientRect().top, until: performance.now() + 1000, y: document.scrollingElement.scrollTop } : null;
+    ? { el, top: el.getBoundingClientRect().top, y: document.scrollingElement.scrollTop, until: performance.now() + AIM_MS } : null;
+}
+
+/** The page has been scrolled from the landing (or it is gone): it is not kept any more. */
+export function dropLeftLanding() {
+  // (Near the end, soon after the jump: the page growing shorter moved it.)
+  if (landed && !(landed.el.isConnected && (Math.abs(document.scrollingElement.scrollTop - landed.y) <= 2 || (performance.now() < landed.until && atEnd())))) landed = null;
+}
+
+/**
+ * Something above the landing changed height in this very task, not made up
+ * for yet (the resize observer runs with the frame): done now, before the
+ * place is measured again.
+ */
+export function settleLanding() {
+  dropLeftLanding();
+  if (!landed) return;
+  keepBy(landed.el.getBoundingClientRect().top - landed.top);
+}
+
+/** A patch has put the reader's place back: a landing stays from now on where that left it. */
+export function repin() {
+  if (!landed) return;
+  if (!landed.el.isConnected) { landed = null; return; }
+  landed.top = landed.el.getBoundingClientRect().top;
+  landed.y = document.scrollingElement.scrollTop;
 }
 
 /** A long jump aims again every frame for this long (aimAt; reader.js's scrollToEdge). */
@@ -278,10 +325,8 @@ export function aimAt(el, off, landed, room = 0, waited = false) {
  * screen.
  */
 function keptBlock(resized, chunks, firstChunks, above) {
-  if (landed) {
-    if (landed.el.isConnected && performance.now() < landed.until && (Math.abs(document.scrollingElement.scrollTop - landed.y) <= 2 || atEnd())) return landed.el;
-    landed = null;
-  }
+  dropLeftLanding();
+  if (landed) return landed.el;
   const first = topBlock();
   if (!first) return null;
   const own = first.parentElement;

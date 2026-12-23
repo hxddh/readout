@@ -91,15 +91,23 @@ public struct DiffResult: Sendable, Equatable {
 
 public enum Differ {
     public static let similarityThreshold = 0.5
+    /// What two blocks of one kind left between paired neighbours need: they
+    /// are in the same place, so less has to be shared for one to be the
+    /// other edited (a reworded heading, two list items' numbers changed).
+    static let samePlaceThreshold = 0.25
+    /// Gaps past `maxPairingCells` of up to this many blocks (old + new) are
+    /// still paired, each block with those near its place (`pairNearby`).
+    static let maxNearbyBlocks = 2_000
     /// Gaps larger than this (old × new) are not paired, everything becomes insert/delete.
     /// Bounds the worst case (a 100-block section rewritten in place, every
     /// block of distinct words) to a few milliseconds of a release build.
     public static let maxPairingCells = 10_000
 
-    /// Rewritten: almost nothing of the smaller version survives unchanged.
+    /// Rewritten: almost nothing of the smaller version survives, unchanged or edited.
     /// Measured against the smaller one, so a skeleton that grows into a
     /// full document (every old block kept) or a document cut down to a
     /// few of its blocks is an edit, not a rewrite.
+    /// (`equal`: the blocks that do.)
     static func isRewrite(equal: Int, old: Int, new: Int) -> Bool {
         old >= 5 && new >= 1 && Double(equal) / Double(min(old, new)) < 0.2
     }
@@ -117,7 +125,10 @@ public enum Differ {
     static func diff(old: [BlockKey], new: [BlockKey], shared: Int) -> DiffResult {
         // Step 1: exact matches via Myers diff on fingerprints (bounded, see `equalPairs`).
         let oldFP = old.map(\.fingerprint), newFP = new.map(\.fingerprint)
-        guard let equalPairs = Self.equalPairs(oldFP, newFP, shared: shared) else {
+        // Few blocks are the same: edited throughout (a term renamed in every
+        // paragraph), or a rewrite. Pairing tells, unless the document is too large for it.
+        let mayPair = old.count + new.count <= maxNearbyBlocks
+        guard let equalPairs = Self.equalPairs(oldFP, newFP, shared: shared, evenFew: mayPair) else {
             // So little can match that it is a rewrite whatever the alignment: not worth computing.
             return DiffResult(changes: [DiffResult.Change](repeating: .inserted, count: new.count),
                               removed: Array(old.indices), rewrite: true)
@@ -129,19 +140,22 @@ public enum Differ {
 
         // Step 2: pair deletions and insertions inside each gap into modifications.
         var prevO = -1, prevN = -1
+        var edited = 0
         for (o, n) in equalPairs + [(old.count, new.count)] {
             if o > prevO + 1 && n > prevN + 1 {
                 let gapOld = Array((prevO + 1)..<o), gapNew = Array((prevN + 1)..<n)
                 for (go, gn) in pairGap(old: gapOld.map { old[$0] }, new: gapNew.map { new[$0] }) {
                     changes[gapNew[gn]] = .modified(old: gapOld[go])
                     matchedOld[gapOld[go]] = true
+                    // (Not every pair is alike: one block replaced by one is an edit whatever it says.)
+                    if similarity(old[gapOld[go]], new[gapNew[gn]]) >= similarityThreshold { edited += 1 }
                 }
             }
             prevO = o; prevN = n
         }
 
         let removed = old.indices.filter { !matchedOld[$0] }
-        let rewrite = isRewrite(equal: shared + equalPairs.count, old: shared + old.count, new: shared + new.count)
+        let rewrite = isRewrite(equal: shared + equalPairs.count + edited, old: shared + old.count, new: shared + new.count)
         return DiffResult(changes: changes, removed: removed, rewrite: rewrite)
     }
 
@@ -164,14 +178,15 @@ public enum Differ {
     ///
     /// `shared`: that many equal values before `a` and `b` (see
     /// `diff(old:new:shared:)`), not visited and not among the pairs.
-    static func equalPairs(_ a: [UInt64], _ b: [UInt64], shared: Int = 0) -> [(Int, Int)]? {
+    /// `evenFew`: the pairs, however few (never nil).
+    static func equalPairs(_ a: [UInt64], _ b: [UInt64], shared: Int = 0, evenFew: Bool = false) -> [(Int, Int)]? {
         var prefix = 0
         while prefix < a.count && prefix < b.count && a[prefix] == b[prefix] { prefix += 1 }
         var suffix = 0
         while suffix < a.count - prefix && suffix < b.count - prefix && a[a.count - 1 - suffix] == b[b.count - 1 - suffix] { suffix += 1 }
         let aMid = a[prefix..<(a.count - suffix)], bMid = b[prefix..<(b.count - suffix)]
         let oldCount = shared + a.count, newCount = shared + b.count
-        if isRewrite(equal: shared + prefix + suffix + min(aMid.count, bMid.count), old: oldCount, new: newCount) {
+        if !evenFew, isRewrite(equal: shared + prefix + suffix + min(aMid.count, bMid.count), old: oldCount, new: newCount) {
             var counts: [UInt64: Int] = [:]
             counts.reserveCapacity(aMid.count)
             for x in aMid { counts[x, default: 0] += 1 }
@@ -374,7 +389,7 @@ public enum Differ {
     /// Order-preserving maximum-weight matching over pairs with similarity above the threshold.
     static func pairGap(old: [BlockKey], new: [BlockKey]) -> [(Int, Int)] {
         let a = old.count, b = new.count
-        if a * b > maxPairingCells { return [] }
+        if a * b > maxPairingCells { return a + b <= maxNearbyBlocks ? pairNearby(old: old, new: new) : [] }
         if a == 1 && b == 1 {
             // A one-for-one replacement of the same kind of block is almost always an edit.
             if old[0].kind == new[0].kind { return [(0, 0)] }
@@ -431,7 +446,61 @@ public enum Differ {
                 j += 1
             }
         }
-        return pairs
+        // What is left between those pairs, in the same place on both sides.
+        var out: [(Int, Int)] = []
+        var lo = (0, 0)
+        for (x, y) in pairs + [(a, b)] {
+            out += samePlace(lo.0..<x, lo.1..<y, old, new) { sim[$0 * b + $1] }
+            if x < a { out.append((x, y)) }
+            lo = (x + 1, y + 1)
+        }
+        return out
+    }
+
+    /// Blocks of one kind left at the same place, in order: the best pairs
+    /// (`samePlaceThreshold`), or the only one with the only one of its kind there.
+    private static func samePlace(_ os: Range<Int>, _ ns: Range<Int>, _ old: [BlockKey], _ new: [BlockKey],
+                                  _ sim: (Int, Int) -> Double) -> [(Int, Int)] {
+        guard !os.isEmpty, !ns.isEmpty else { return [] }
+        if os.count == 1, ns.count == 1 { return old[os.lowerBound].kind == new[ns.lowerBound].kind ? [(os.lowerBound, ns.lowerBound)] : [] }
+        let w = ns.count + 1
+        var dp = [Double](repeating: 0, count: (os.count + 1) * w)
+        func value(_ i: Int, _ j: Int) -> Double {
+            let o = os.lowerBound + i, n = ns.lowerBound + j
+            guard old[o].kind == new[n].kind else { return 0 }
+            let s = sim(o, n)
+            return s >= samePlaceThreshold ? s : 0
+        }
+        for i in stride(from: os.count - 1, through: 0, by: -1) {
+            for j in stride(from: ns.count - 1, through: 0, by: -1) {
+                let v = value(i, j)
+                dp[i * w + j] = max(dp[(i + 1) * w + j], dp[i * w + j + 1], v > 0 ? v + dp[(i + 1) * w + j + 1] : 0)
+            }
+        }
+        var out: [(Int, Int)] = []
+        var i = 0, j = 0
+        while i < os.count, j < ns.count {
+            let v = value(i, j)
+            if v > 0, abs(dp[i * w + j] - (v + dp[(i + 1) * w + j + 1])) < 1e-9 {
+                out.append((os.lowerBound + i, ns.lowerBound + j)); i += 1; j += 1
+            } else if abs(dp[i * w + j] - dp[(i + 1) * w + j]) < 1e-9 { i += 1 } else { j += 1 }
+        }
+        return out
+    }
+
+    /// A gap too large to compare every block with every other: each old
+    /// block, in order, with the first similar one among the next few.
+    private static func pairNearby(old: [BlockKey], new: [BlockKey]) -> [(Int, Int)] {
+        let os = old.map { Similarity.shingles($0.text) }, ns = new.map { Similarity.shingles($0.text) }
+        var out: [(Int, Int)] = []
+        var next = 0
+        for i in old.indices {
+            guard let j = (next..<min(next + 8, new.count)).first(where: { old[i].kind == new[$0].kind
+                && Similarity.jaccardSets(os[i], ns[$0], bothEmpty: old[i].text == new[$0].text) >= similarityThreshold }) else { continue }
+            out.append((i, j))
+            next = j + 1
+        }
+        return out
     }
 
     /// `x` is the start of `y`: a block being streamed in that grew. Of the
@@ -459,7 +528,7 @@ public enum Differ {
         if xs.isEmpty && ys.isEmpty { return x.text == y.text ? penalty : 0 }
         let small = min(xs.count, ys.count), large = max(xs.count, ys.count)
         // Jaccard is at most small / large: skip the merge when that cannot reach the threshold.
-        if Double(small) / Double(large) * penalty < similarityThreshold { return 0 }
+        if Double(small) / Double(large) * penalty < samePlaceThreshold { return 0 }
         var p = 0, q = 0, inter = 0
         while p < xs.count && q < ys.count {
             if xs[p] == ys[q] { inter += 1; p += 1; q += 1 } else if xs[p] < ys[q] { p += 1 } else { q += 1 }

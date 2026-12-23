@@ -4,19 +4,24 @@ import { doc, slots, strings, quicklook, post, inViewport, onKeptScroll, focused
 import { place, unplace, roughRect, itemsChanged, noteNext } from './chunks.js';
 import { keepPlace, atBottom, fitsOnScreen, pinLanding, aimAt } from './anchor.js';
 import { scheduleRail } from './rail.js';
+import { markLines, clearLines, forgetLines, firstChange } from './lines.js';
+import { leaving } from './back.js';
 
 let marked = new Map();   // slot -> kind (unread)
-const classed = new Map(); // slot -> the mark its block carries (unread, or read and fading)
+const classed = new Map(); // slot -> the mark its block carries (unread, or read and still on screen)
 const delMarks = new Map(); // deletion id -> its marker
 let unreadOrder = null;    // the unread elements in document order (null: not worked out since the last patch)
 const diffOf = new Map();   // slot -> word-level comparison HTML of an edited block ("" = no earlier text)
 const openDiffs = new Set(); // slots whose comparison is shown
 const previewOf = new Map(); // deletion id -> removed text (each patch sends it once)
 const readTimers = new Map();
+const lingering = new Map(); // read element whose mark is still on screen -> when it was read
 
-export function renderMarks(marks, deletions, reset = false) {
+/** `following`: the reader follows the end an agent writes. */
+export function renderMarks(marks, deletions, reset = false, following = false) {
+  const now = performance.now();
   // Comparisons and removed texts arrive once; later patches leave them out.
-  if (reset) { diffOf.clear(); previewOf.clear(); arrivals.clear(); autoDiff = null; }
+  if (reset) { diffOf.clear(); previewOf.clear(); arrivals.clear(); lingering.clear(); leaveObserver.disconnect(); }
   unreadOrder = null;
   if (quicklook) return;
   const next = new Map();
@@ -26,23 +31,33 @@ export function renderMarks(marks, deletions, reset = false) {
   for (const [slot, kind] of classed) {
     const el = slots.get(slot);
     if (el && next.get(slot)?.kind === kind) continue;
+    // Read, and its mark still on screen: it goes once that has left (or
+    // makes way for what changes now, if it was read a while ago).
+    if (el && !next.has(slot) && lingering.has(el) && el.classList.contains(`m-${kind}`)) { lingerOn(el, now); continue; }
     classed.delete(slot);
     if (!el) continue;
-    el.classList.remove(`m-${kind}`, 'm-read');
+    clearMark(el);
     if (!next.has(slot)) { disarmRead(el); unwatchRead(el); }
   }
   const before = marked;
   marked = new Map();
-  const now = performance.now();
   for (const [slot, m] of next) {
     const el = slots.get(slot);
     const cls = `m-${m.kind}`;
+    // Read a while ago, and marked again (Undo of Mark All as Read, a
+    // comparison with the last commit): unread.
+    const again = lingering.has(el) && now - lingering.get(el) > FADE_MS;
     // (A replaced block lost its classes: it gets them again.)
-    if (!el.classList.contains(cls)) {
-      el.classList.remove('m-inserted', 'm-modified', 'm-state', 'm-read');
+    if (!el.classList.contains(cls) || again) {
+      // Edited anew: seeing it starts over, except at the end the reader
+      // follows, where an agent writes on in the same block.
+      if (!following || again) { disarmRead(el); unwatchRead(el); }
+      clearMark(el);
       el.classList.add(cls);
     }
     classed.set(slot, m.kind);
+    if (m.kind !== 'modified') { forgetLines(slot); clearLines(el); }
+    else if (!el.classList.contains('m-lines') || typeof m.diff === 'string') markLines(el, typeof m.diff === 'string' ? m.at ?? null : undefined);
     if (m.kind === 'modified' && typeof m.diff === 'string') diffOf.set(slot, m.diff);
     else if (m.kind === 'inserted') diffOf.delete(slot);
     // Read here, and the app has not heard yet (or this patch was on its
@@ -65,10 +80,11 @@ export function renderMarks(marks, deletions, reset = false) {
   for (const slot of [...diffOf.keys()]) if (!slots.has(slot)) diffOf.delete(slot);
   for (const d of deletions) if (typeof d.preview === 'string') previewOf.set(d.id, d.preview);
   const live = new Set(deletions.map(d => d.id));
-  for (const id of [...previewOf.keys()]) if (!live.has(id)) previewOf.delete(id);
   // Markers stay from patch to patch (a removed-text popup open in one
-  // stays open; one read stays read); those no longer sent go.
-  for (const [id, mark] of delMarks) if (!live.has(id)) dropDelMark(id, mark);
+  // stays open; one read stays read); those no longer sent go, a read one
+  // still on screen once that has left.
+  for (const [id, mark] of delMarks) if (!live.has(id)) { if (lingering.has(mark)) lingerOn(mark, now); else dropDelMark(id, mark); }
+  for (const id of [...previewOf.keys()]) if (!live.has(id) && !delMarks.has(id)) previewOf.delete(id);
   let firstBlock, lastLone = null;
   for (const d of deletions) {
     let mark = delMarks.get(d.id);
@@ -132,6 +148,7 @@ function makeDelMark(id) {
 function dropDelMark(id, mark) {
   unwatchRead(mark);
   disarmRead(mark);
+  noLinger(mark);
   if (mark.isConnected) noteNext(nextItem(mark));
   if (isChunk(mark.parentElement)) unplace(mark); else mark.remove();
   if (delMarks.get(id) === mark) delMarks.delete(id);
@@ -158,7 +175,6 @@ export function closePopups() {
   // The panels are part of their blocks, not new content (keepPlace re-baselines).
   keepPlace(() => { for (const slot of [...openDiffs]) closeDiff(slot); });
   walk = [];
-  autoDiff = null;
   scheduleRail();
   return true;
 }
@@ -222,22 +238,13 @@ export function toggleDiffInView() {
   const closed = all.find(el => !openDiffs.has(+el.dataset.slot));
   if (closed) return toggleDiff(+closed.dataset.slot);
   walk = [];
-  if (all.some(el => +el.dataset.slot === autoDiff)) autoDiff = null;
   keepPlace(() => { for (const el of all) closeDiff(+el.dataset.slot); });
   scheduleRail();
   return false;
 }
 
-/**
- * Shows or hides what changed in an edited block, keeping the reader's
- * place: the reader's own (a click, D, the app): N no longer owns it.
- */
+/** Shows or hides what changed in an edited block (a click, D, the app), keeping the reader's place. */
 export function toggleDiff(slot) {
-  if (autoDiff === slot) autoDiff = null;
-  return flipDiff(slot);
-}
-
-function flipDiff(slot) {
   const el = slots.get(slot);
   if (!el || !diffOf.has(slot)) return false;
   // The panel is part of the block, not new content: keepPlace re-baselines.
@@ -357,6 +364,8 @@ export function forgetMarks(el) {
   unwatchRead(el);
   disarmRead(el);
   arrivals.delete(el);
+  noLinger(el);
+  clearLines(el);
 }
 
 function tryRead(el) {
@@ -382,17 +391,49 @@ function markRead(el) {
   else { pendingRead.slots.push(+el.dataset.slot); marked.delete(+el.dataset.slot); }
   clearTimeout(markRead.flush);
   markRead.flush = setTimeout(flushRead, 150);
-  setTimeout(() => { if (el.classList.contains('m-read')) unmark(el); }, FADE_MS);
+  // Its mark stays while it is on screen: what the reader is looking at
+  // does not vanish under their eyes.
+  lingering.set(el, performance.now());
+  leaveObserver.observe(el);
 }
 
-/** A read mark's fade (reader.css, 600 ms), and a little more. */
-const FADE_MS = 700;
+const leaveObserver = new IntersectionObserver(entries => {
+  for (const e of entries) {
+    if (e.isIntersecting || !lingering.has(e.target)) continue;
+    if (popOpen(e.target)) continue;   // its removed text, open: goes with the next time it leaves
+    unmark(e.target);
+  }
+});
+const popOpen = el => !!el.querySelector(':scope > .del-pop');
 
-/** A read mark's fade is over: the block carries no mark, a removal marker goes. */
+/** A mark read this long ago makes way when something else changes (a page that fits its window never scrolls it away). */
+const LINGER_MS = 8000;
+function lingerOn(el, now) {
+  if (now - lingering.get(el) > LINGER_MS && !popOpen(el)) fade([el]);
+}
+
+/** A read mark's fade (reader.css: .m-fade, 600 ms), and a little more. */
+const FADE_MS = 700;
+function fade(els, then = () => {}) {
+  for (const el of els) el.classList.add('m-fade');
+  setTimeout(() => {
+    for (const el of els) if (el.classList.contains('m-fade')) unmark(el);
+    then();
+  }, FADE_MS);
+}
+
+function noLinger(el) { lingering.delete(el); leaveObserver.unobserve(el); }
+function clearMark(el) {
+  el.classList.remove('m-inserted', 'm-modified', 'm-state', 'm-read', 'm-fade');
+  noLinger(el);
+}
+
+/** A read mark goes: the block carries no mark, a removal marker is taken out. */
 function unmark(el) {
   // (Not in a patch: a heading the marker stood before may start flush again.)
   if (el.classList.contains('del-mark')) { dropDelMark(+el.dataset.del, el); itemsChanged(); return; }
-  el.classList.remove('m-inserted', 'm-modified', 'm-state', 'm-read');
+  clearMark(el);
+  clearLines(el);
   const slot = +el.dataset.slot;
   if (slots.get(slot) === el) classed.delete(slot);
 }
@@ -490,7 +531,14 @@ function leaveVisit() {
   visited = null;
   clearTimeout(v.timer);
   if (performance.now() - v.at < VISIT_LEAVE_MS) return;
-  for (const m of v.run) if (m.isConnected && (m === v.el || seen(m))) markRead(m);
+  const underway = going();
+  for (const m of v.run) if (m.isConnected && (m === v.el || seenFrom(v.el, m, underway))) markRead(m);
+}
+/** Whether `m` is on screen with `el`, which N went to: as it is, or (`underway`: the page still scrolling there) as it will be. */
+function seenFrom(el, m, underway) {
+  if (!underway) return seen(m);
+  const r = m.getBoundingClientRect();
+  return r.top + Math.min(r.height, window.innerHeight) / 2 - el.getBoundingClientRect().top <= window.innerHeight * 2 / 3;
 }
 
 /** Whether `el` is an unread change (a block with an unread mark, or a removal marker not read). */
@@ -532,9 +580,25 @@ export function noteLanding(el = null) {
   landing = { el, y: document.scrollingElement.scrollTop };
 }
 
+// N's smooth scroll on its way: from the press, for as long as the page keeps
+// scrolling (a scroll event every frame), until it is where it was going.
+// Still when some frames, and some time, pass without one: a busy page that
+// draws no frame has not stopped.
+let going = () => false;
+let still = 0, scrolledAt = 0;
+window.addEventListener('scroll', () => { scrolledAt = performance.now(); still = 0; }, { passive: true });
+function onItsWay(target, off) {
+  const began = scrolledAt = performance.now();
+  still = 0;
+  const mine = going = () => target.isConnected && Math.abs(off()) > 4 && performance.now() - began < 2000
+    && (still < 8 || performance.now() - scrolledAt < 120);
+  const frame = () => { if (going === mine && still < 8 && performance.now() - began < 2000) { still++; requestAnimationFrame(frame); } };
+  requestAnimationFrame(frame);
+}
+
 /** `first`: to the first unread change of the document (N arriving from another document). */
 export function jump(dir, first = false) {
-  const left = visited;
+  const left = visited, underway = going();
   leaveVisit();
   const land = landing && Math.abs(document.scrollingElement.scrollTop - landing.y) <= 2
     && (!landing.el || landing.el.isConnected) ? landing : null;
@@ -542,19 +606,24 @@ export function jump(dir, first = false) {
   const list = unreadElements();
   // Nothing to go to: the app goes on to the next document with unread
   // changes, and beeps when there is none (`jump`: N's, not D's).
-  if (!list.length) { closeAutoDiff(); post({ type: 'nothing', jump: true }); return; }
+  if (!list.length) { post({ type: 'nothing', jump: true }); return; }
   // Runs: unread blocks one right after the other (items are blocks and removal markers).
   const run = [0];
   for (let i = 1; i < list.length; i++) run.push(nextItem(list[i - 1]) === list[i] ? run[i - 1] : run[i - 1] + 1);
   // What the change left behind showed of its run is read (or about to be).
-  const skip = new Set(left ? left.run.filter(m => m !== left.el && m.isConnected && seen(m)) : []);
+  const skip = new Set(left ? left.run.filter(m => m !== left.el && m.isConnected && seenFrom(left.el, m, underway)) : []);
   const line = window.innerHeight / 3;
+  // Pressed again before the page has scrolled there: on from the change it
+  // is going to.
+  const quick = !land && !first && left && left.el.isConnected && underway ? left.el : null;
+  if (quick) skip.add(quick);
   const from = land ? (land.el ? land.el.getBoundingClientRect().top : 0) : null;
   // (Roughly where those in chunks not laid out are: asked exactly, WebKit
   // would lay each such chunk out. Only the target's chunk is, by the jump.)
   const tops = list.map(e => roughRect(e).top);
   let i = -1;
   if (first) i = 0;
+  else if (quick) i = dir > 0 ? list.findIndex(e => !skip.has(e) && precedes(quick, e)) : list.findLastIndex(e => !skip.has(e) && precedes(e, quick));
   else if (dir > 0) i = list.findIndex((e, k) => !skip.has(e) && (from !== null ? tops[k] >= from - 4 : tops[k] > line + 4));
   else for (let k = list.length - 1; k >= 0; k--) if (!skip.has(list[k]) && tops[k] < (from !== null ? from : line) - 4) { i = k; break; }
   // Past the last change, back to the first (or the other way): the app says so too.
@@ -566,7 +635,10 @@ export function jump(dir, first = false) {
   if (dir < 0) while (i > 0 && run[i - 1] === run[i] && !skip.has(list[i - 1])) i--;
   const target = list[i];
   const members = list.filter((e, k) => k >= i && run[k] === run[i]);
-  showWhatChangedOn(target);
+  leaving({ step: true });
+  // A long block (a table, a list of code) is gone to where it changed.
+  const down = firstChange(target);
+  const off = () => { const d = down && firstChange(target); return target.getBoundingClientRect().top + (d > line ? d : 0) - line; };
   // In a large document the blocks a smooth scroll passes are laid out on
   // the way and change height, and the compensation for them fights the
   // animation: jump at once, then aim again once the blocks around the
@@ -578,8 +650,13 @@ export function jump(dir, first = false) {
   // waits for it, enhance.js): one cancelled before it lands (another N
   // meanwhile) marks nothing read.
   const go = once(() => visit(target, members));
-  if (smooth()) { window.scrollBy({ top: target.getBoundingClientRect().top - line, behavior: 'smooth' }); go(); }
-  else aimAt(target, () => target.getBoundingClientRect().top - line, () => { pinLanding(target); go(); }, line);
+  going = () => false;
+  if (smooth()) {
+    onItsWay(target, off);
+    window.scrollBy({ top: off(), behavior: 'smooth' });
+    go();
+  }
+  else aimAt(target, off, () => { pinLanding(target); go(); }, line);
   focusBlock(target);
   pulse(target);
 }
@@ -588,26 +665,6 @@ export function jump(dir, first = false) {
 export function once(f) {
   let done = false;
   return () => { if (!done) { done = true; f(); } };
-}
-
-/**
- * N landing on an edited block shows which words changed (no D to learn);
- * the comparison N opened closes as N moves on. One the reader opened (D, a
- * click) stays as they left it. Before the scroll: what closes above the
- * target is kept out of the way of where N aims.
- */
-let autoDiff = null;   // the slot whose comparison N opened
-function showWhatChangedOn(target) {
-  const slot = +target.dataset.slot;
-  if (autoDiff !== slot) closeAutoDiff();
-  // Nothing to show for an edit whose earlier text was not kept.
-  if (diffOf.get(slot) && !openDiffs.has(slot) && flipDiff(slot)) autoDiff = slot;
-}
-
-/** N moves on (to another change, or on to the next document): its comparison closes. */
-function closeAutoDiff() {
-  if (autoDiff !== null && openDiffs.has(autoDiff)) flipDiff(autoDiff);
-  autoDiff = null;
 }
 
 /**
@@ -643,9 +700,7 @@ export function markAllRead() {
     disarmRead(el);
   }
   marked.clear();
-  setTimeout(() => {
-    for (const el of read) if (el.classList.contains('m-read')) unmark(el);
-    scheduleRail();
-  }, FADE_MS);
+  // Those read before and still on screen go with them.
+  fade([...new Set([...read, ...lingering.keys()])], scheduleRail);
 }
 

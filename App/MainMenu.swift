@@ -93,8 +93,13 @@ enum MainMenu {
         let view = NSMenu(title: NSLocalizedString("View", comment: "Menu"))
         view.addItem(item(NSLocalizedString("Show Sidebar", comment: "Menu"), #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control]))
         view.addItem(.separator())
-        view.addItem(item(NSLocalizedString("Next Change", comment: "Menu"), #selector(ReaderWindowController.nextChange(_:)), "]"))
-        view.addItem(item(NSLocalizedString("Previous Change", comment: "Menu"), #selector(ReaderWindowController.previousChange(_:)), "["))
+        // To where a jump (a link, the outline, a search, the changes) left from, as in any browser.
+        view.addItem(item(NSLocalizedString("Back", comment: "Menu: return to where the last jump in the document left from"), #selector(ReaderWindowController.goBackInDocument(_:)), "["))
+        view.addItem(item(NSLocalizedString("Forward", comment: "Menu: undo Back"), #selector(ReaderWindowController.goForwardInDocument(_:)), "]"))
+        view.addItem(.separator())
+        // The page's N and Shift-N keys (a single letter is no menu key equivalent).
+        view.addItem(item(NSLocalizedString("Next Change", comment: "Menu"), #selector(ReaderWindowController.nextChange(_:)), "]", [.command, .option]))
+        view.addItem(item(NSLocalizedString("Previous Change", comment: "Menu"), #selector(ReaderWindowController.previousChange(_:)), "[", [.command, .option]))
         view.addItem(item(NSLocalizedString("Mark All as Read", comment: "Menu"), #selector(ReaderWindowController.markAllRead(_:)), "k"))
         // The page's D key, findable in the menu (a single letter is no menu key equivalent).
         view.addItem(item(NSLocalizedString("Show What Changed", comment: "Menu: show the word-level comparison of the edited blocks in view (the D key)"), #selector(ReaderWindowController.showWhatChanged(_:))))

@@ -837,9 +837,9 @@ public final class IncrementalParser: @unchecked Sendable {
                 i += 1
                 continue
             }
-            // Multi-line display math: its lines are paragraph text to the
+            // Multi-line display math (`$$` or `\[`): its lines are paragraph text to the
             // Markdown parser (`MathProtector.protect`), whatever they hold.
-            if !fences.indentedCode, FastBytes.contains(line, 0x24, 0x24), let block = MathProtector.displayBlock(lines, at: i) {
+            if !fences.indentedCode, MathProtector.mayOpenDisplay(line), let block = MathProtector.displayBlock(lines, at: i) {
                 for _ in (i + 1)...block.end { fences.continueParagraph() }
                 i = block.end + 1
                 continue

@@ -80,7 +80,8 @@ extension ReaderWindowController {
             }
             // A whole document: encoded off the main thread, still delivered before the calls below.
             SmokeTest.noteOpenStep(self.url, "apply_sent", seconds: Date().timeIntervalSince(self.openedAt))
-            self.webView.callEncodingOffMain("apply", patch.page)
+            // (A short one at once: encoding it takes less than the way there and back.)
+            if patch.ops.count <= 300 { self.webView.call("apply", patch.page) } else { self.webView.callEncodingOffMain("apply", patch.page) }
             SmokeTest.run(controller: self, webView: self.webView)
             // An agent write that landed mid-load: re-read now that the
             // first patch is applied, so the fresh content wins.
@@ -512,7 +513,7 @@ extension ReaderWindowController {
         case .marked:
             return NSLocalizedString("Changes since the last commit", comment: "Notice above a document after Compare with Last Commit: its changes since the last git commit are marked")
         case .rewritten:
-            return NSLocalizedString("Rewritten since the last commit", comment: "Notice above a document marked against its last git commit when most of it changed since (nothing is marked)")
+            return NSLocalizedString("Rewritten since the last commit", comment: "Notice above a document marked against its last git commit when most of it changed since")
         }
     }
 

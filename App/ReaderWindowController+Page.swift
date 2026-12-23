@@ -217,6 +217,9 @@ extension ReaderWindowController {
 
     @objc func nextChange(_ sender: Any?) { webView.call("nextChange") }
     @objc func previousChange(_ sender: Any?) { webView.call("previousChange") }
+    /// With nowhere to go, the page says so (`nothing`) and the app beeps.
+    @objc func goBackInDocument(_ sender: Any?) { webView.call("back") }
+    @objc func goForwardInDocument(_ sender: Any?) { webView.call("forward") }
 
     // MARK: Copy as Quote
 

@@ -178,6 +178,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let first = windows.isEmpty
         let controller = makeController(url, key: key, anchor: anchor, projectRoot: projectRoot)
         cascade(controller, first: first)
+        // (A tab takes its window's size as it is placed: after that.)
+        if mode == .request && source == nil { controller.applyIfRead() }
         place(controller, mode: mode, from: source)
         // A background open leaves the window the reader is in alone, the welcome window included.
         if mode == .request || !(NSApp.isActive && welcome?.isKeyWindow == true) { welcome?.close() }

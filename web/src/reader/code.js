@@ -8,6 +8,7 @@ import * as hl from '../highlight.js';
 import { doc, WIDE, timed, strings } from './core.js';
 import { waitingForChunk, skippedChunk } from './chunks.js';
 import { held, shown } from './holds.js';
+import { scrolledAs } from './keep.js';
 
 // ------------------------------------------------------------ One block
 
@@ -551,7 +552,9 @@ function toPre(html, lang) {
 /** `pre` in place of the block's <pre>, the same text (keeping the reader's selection in it). */
 function swap(cb, pre) {
   const old = cb.querySelector('pre');
+  const scroll = scrolledAs(old, pre);
   keepSelection(old, () => old.replaceWith(pre), () => pre);
+  scroll();
 }
 /**
  * `change()` rewrites a <pre>'s nodes, its text the same: the reader's

@@ -150,7 +150,7 @@ function recorder() {
           const anchor = t instanceof Element && t.classList.contains('blk') ? t : at && doc.querySelector(`.blk[data-slot="${at.slot}"]`);
           const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
           const growing = [...doc.querySelectorAll('.mermaid-block:not(.done), img')]
-            .filter(g => (g.localName === 'img' ? !g.complete : !g.querySelector('.mermaid-error')) && shown(g.getBoundingClientRect()))
+            .filter(g => (g.localName === 'img' ? !g.complete : !g.querySelector('.mermaid-error')) && shown(g.closest('.blk').getBoundingClientRect()))
             .map(g => g.closest('.blk')).filter(Boolean);
           grows = growing.length;
           for (const k of tracked) {
