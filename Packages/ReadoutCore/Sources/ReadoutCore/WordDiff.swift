@@ -332,7 +332,10 @@ public enum WordDiff {
     }
 
     public static func html(old: String, new: String, budget: inout Int) -> String {
-        let segs = segments(old: old, new: new, budget: &budget)
+        html(segments(old: old, new: new, budget: &budget))
+    }
+
+    static func html(_ segs: [Segment]) -> String {
         var out = ""
         for (n, s) in segs.enumerated() {
             switch s {
@@ -342,6 +345,36 @@ public enum WordDiff {
                 out += HTML.escape(shorten(t, first: n == 0, last: n == segs.count - 1))
             }
         }
+        return out
+    }
+
+    /// Above this share of changed text, a block is marked as a whole.
+    static let maxChangedShare = 0.6
+
+    /// Where the new text differs, as UTF-16 offset pairs `[start, end, …]`
+    /// into it, in order: what was inserted, and an empty range where text
+    /// was only taken out. Nil when so much changed that the block reads as
+    /// new, or nothing did.
+    static func changedRanges(_ segs: [Segment]) -> [Int]? {
+        var out: [Int] = []
+        var at = 0, same = 0, changed = 0
+        for (n, s) in segs.enumerated() {
+            switch s {
+            case let .equal(t):
+                let count = t.utf16.count
+                at += count; same += 2 * count
+            case let .inserted(t):
+                let count = t.utf16.count
+                out += [at, at + count]
+                at += count; changed += count
+            case let .deleted(t):
+                changed += t.utf16.count
+                // Followed by what replaced it, that is the place.
+                if n + 1 < segs.count, case .inserted = segs[n + 1] { continue }
+                out += [at, at]
+            }
+        }
+        guard !out.isEmpty, Double(changed) <= maxChangedShare * Double(same + changed) else { return nil }
         return out
     }
 

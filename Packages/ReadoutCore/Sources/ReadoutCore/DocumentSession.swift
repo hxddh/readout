@@ -33,6 +33,9 @@ public struct RenderPatch: Codable, Sendable {
         /// For a modified block: what changed since it was read, as HTML
         /// (`WordDiff.html`); "" when the earlier text was not kept.
         public var diff: String? = nil
+        /// For a modified block, sent with `diff`: where its source (`Op.src`)
+        /// changed, as UTF-16 offset pairs (`WordDiff.changedRanges`). Nil: mark all of it.
+        public var at: [Int]? = nil
     }
 
     public struct Deletion: Codable, Sendable, Equatable {
@@ -141,6 +144,8 @@ public final class DocumentSession {
         var readTasks: [Bool]? = nil
         /// What changed since it was read (`WordDiff.html`).
         var diff: String? = nil
+        /// Where its source changed (`RenderPatch.Mark.at`).
+        var at: [Int]? = nil
 
         /// The block's key as last read, `current` when no earlier version was kept.
         func keyAsRead(current: BlockKey) -> BlockKey {
@@ -460,6 +465,7 @@ public final class DocumentSession {
                             // checkboxes as read), and the checkboxes as read, so unticking clears it.
                             u.kind = .state
                             u.diff = nil
+                            u.at = nil
                             u.readTasks = readState
                             unread[slot] = u
                         } else {
@@ -467,7 +473,11 @@ public final class DocumentSession {
                         }
                     } else {
                         u.kind = .modified
-                        u.diff = WordDiff.html(old: u.readText ?? oldTexts(o), new: blocks[n].source, budget: &budget)
+                        let segments = WordDiff.segments(old: u.readText ?? oldTexts(o), new: blocks[n].source, budget: &budget)
+                        u.diff = WordDiff.html(segments)
+                        // A formula or a diagram has no lines to point at.
+                        u.at = blocks[n].kind == .math || blocks[n].kind == .mermaid ? nil
+                            : WordDiff.changedRanges(segments).map { Self.inCopySource($0, of: blocks[n]) }
                         unread[slot] = u
                         sentDiffs.remove(slot)
                     }
@@ -634,22 +644,40 @@ public final class DocumentSession {
         var touched: Set<Int> = []   // the deletions that lost a block
         for anchor in anchors {
             guard var here = removedKeys[anchor], anchor == 0 || index[anchor] != nil else { continue }
-            // The unread insertions right after the anchor, against the blocks removed there, in order.
+            // The unread insertions right after the anchor, against the blocks
+            // removed there, in order. `here[from...]` is what is left of them
+            // (never copied for each block: a megabyte coming back stalled the
+            // window for seconds), `places` where each fingerprint is in it.
             var at = anchor
             var n = anchor == 0 ? 0 : index[anchor]! + 1
-            while n < blocks.count, !here.isEmpty, unread[blocks[n].slot]?.kind == .inserted {
+            var from = 0
+            var places: [UInt64: [Int]] = [:]   // in reverse: the next one is last
+            func note(_ range: Range<Int>) {
+                for i in range.reversed() { places[here[i].key.fingerprint, default: []].append(i) }
+            }
+            note(here.indices)
+            var ids = Set(here.map(\.id))
+            while n < blocks.count, from < here.count, unread[blocks[n].slot]?.kind == .inserted {
                 let b = blocks[n]
-                if let j = here.firstIndex(where: { $0.key.fingerprint == b.fingerprint && $0.key.kind == b.kind }) {
-                    touched.formUnion(here.map(\.id))
+                while let i = places[b.fingerprint]?.last, i < from { places[b.fingerprint]!.removeLast() }
+                if let j = places[b.fingerprint]?.last(where: { here[$0].key.kind == b.kind }) {
+                    touched.formUnion(ids)
                     unread[b.slot] = nil
                     // Those removed before it stay where they are; the rest sit after it now.
-                    removedKeys[at] = j == 0 ? nil : Array(here[..<j])
-                    here = Array(here[(j + 1)...]) + (removedKeys[b.slot] ?? [])
+                    removedKeys[at] = j == from ? nil : Array(here[from..<j])
+                    from = j + 1
+                    if let more = removedKeys[b.slot], !more.isEmpty {
+                        here = Array(here[from...]) + more
+                        from = 0
+                        places = [:]
+                        note(here.indices)
+                        ids = Set(here.map(\.id))
+                    }
                     at = b.slot
                 }
                 n += 1
             }
-            removedKeys[at] = here.isEmpty ? nil : here
+            removedKeys[at] = from < here.count ? Array(here[from...]) : nil
         }
         guard !touched.isEmpty else { return }
         // What is left of each such deletion, one for each place its blocks are at now, told to the page anew.
@@ -738,7 +766,8 @@ public final class DocumentSession {
     }
 
     public var currentMarks: [RenderPatch.Mark] {
-        unread.map { .init(slot: $0.key, kind: $0.value.kind, diff: $0.value.kind == .modified ? $0.value.diff : nil) }
+        unread.map { .init(slot: $0.key, kind: $0.value.kind, diff: $0.value.kind == .modified ? $0.value.diff : nil,
+                             at: $0.value.kind == .modified ? $0.value.at : nil) }
             .sorted { $0.slot < $1.slot }
     }
 
@@ -747,7 +776,7 @@ public final class DocumentSession {
     private func outgoing(reset: Bool) -> ([RenderPatch.Mark], [RenderPatch.Deletion]) {
         var outMarks = currentMarks, outDeletions = deletions
         if !reset {
-            for i in outMarks.indices where sentDiffs.contains(outMarks[i].slot) { outMarks[i].diff = nil }
+            for i in outMarks.indices where sentDiffs.contains(outMarks[i].slot) { outMarks[i].diff = nil; outMarks[i].at = nil }
             for i in outDeletions.indices where sentDeletions.contains(outDeletions[i].id) { outDeletions[i].preview = nil }
         }
         sentDiffs = Set(outMarks.lazy.filter { $0.kind == .modified }.map(\.slot)).union(reset ? [] : sentDiffs)
@@ -757,6 +786,25 @@ public final class DocumentSession {
     }
 
     // MARK: Helpers
+
+    /// Offsets into a block's source, as offsets into what the page has of
+    /// it (`Block.copySource`: front matter's fences, trailing white space).
+    static func inCopySource(_ offsets: [Int], of b: Block) -> [Int] {
+        if b.kind == .frontMatter { return offsets.map { $0 + 4 } }
+        guard let raw = b.rawSource else { return offsets }
+        let shown = Array(b.source.utf16), whole = Array(raw.utf16)
+        var out: [Int] = []
+        out.reserveCapacity(offsets.count)
+        var i = 0, j = 0
+        for offset in offsets {   // (in order)
+            while i < offset, i < shown.count, j < whole.count {
+                if shown[i] == whole[j] { i += 1 }
+                j += 1
+            }
+            out.append(j)
+        }
+        return out
+    }
 
     /// The keys of `blocks`: an old block's key where the block is the same
     /// (most of a document from one version to the next), built only for new
