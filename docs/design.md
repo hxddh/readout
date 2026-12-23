@@ -20,15 +20,20 @@ Readout has one job: make long, frequently rewritten Markdown from AI agents com
    - A one-for-one replacement of the same block kind is always treated as an edit. So is a block being streamed in that grew, split into several or became a table or code once complete:
      - a block whose text is the start of (or almost all contained in) a new block of the same kind;
      - a paragraph whose text starts a new block of another kind.
+   - What is left between two unchanged blocks is paired by place, nearest first, when a quarter of the text is shared: an edited sentence is an edit, not a removal and an insertion.
    - A short last block (`1.`, `- [ ]`, `|`) whose text is in the new block starting on its line was half written and is not reported removed.
-   - If less than 20% of the document survives, it is treated as rewritten; when a count of shared fingerprints shows that, the alignment is not computed at all.
+   - If less than 20% of the document survives, counting blocks edited but alike, it is treated as rewritten: every block not kept is marked new, against what was read. When a count of shared fingerprints shows that, the alignment is not computed at all.
    - Myers' work is bounded: when the differing middle of two long versions is far apart, it is anchored on blocks that occur once in each (patience diff) and the gaps are diffed the same way. A gap of repeated blocks only is aligned by occurrence, greedily or run by run, whichever keeps most.
 5. **Identity.** Blocks carry a session-stable slot. Unchanged and edited blocks keep their slot; inserted blocks get a new one. The web view only ever receives insert / replace / remove operations keyed by slot.
-6. **Anchor.** Before a patch, the renderer records the first visible block and the offset into it; after applying, it restores that in the same frame. Edited anchor blocks restore proportionally. A ResizeObserver compensates for blocks above the viewport that change height later (diagrams, math, images).
+6. **Anchor.** Before a patch, the renderer records the first visible block and the offset into it; after applying, it restores that in the same frame. An edited anchor block restores by its line: the text at the top of the window is found again in the new text. The selection, open disclosures and sideways scrolling in a refilled block are put back the same way (`keep.js`). A ResizeObserver compensates for blocks above the viewport that change height later (diagrams, math, images).
 
 ## Change marks
 
-Marks are relative to what you have read, not to the previous write. A block counts as read once at least half of it has been visible for 800 ms while the window is focused.
+Marks are relative to what you have read, not to the previous write. A block counts as read once at least half of it has been visible for 800 ms while the window is focused. An edit starts that again. Its mark stays while it is on screen and goes once it has left (or, 8 s later, when something else changes: a page that fits its window never scrolls).
+
+The bar stands beside the lines that changed. The app sends where each edited block's source changed (`Mark.at`); the page finds those words in the block as rendered and measures their lines (`lines.js`), a table by row. A block with more than 60% changed, a formula, a diagram, or a change that shows in no words keeps a bar down its whole side.
+
+N goes to the next change and shows nothing more; D, or a click on the bar, shows the words.
 
 ### The baseline
 
@@ -71,7 +76,7 @@ Clicking the block's edit mark shows it under the block. Removed blocks show the
 
 ## Rendering
 
-The page is a single WKWebView served from a custom `readout://` scheme. KaTeX and Mermaid load only when a document needs them. A spare, fully initialised web view is kept warm so a new window renders immediately.
+The page is a single WKWebView served from a custom `readout://` scheme. KaTeX and Mermaid load only when a document needs them. A spare, fully initialised web view is kept warm so a new window renders immediately. The file is read and parsed while the window is made, and the page is given the document before the window shows (`MainHandoff`).
 
 ### Highlighting in the worker
 
@@ -221,6 +226,10 @@ The toolbar holds the sidebar button, a next-change button shown only while some
 
 - **Mark All as Read (⌘K)** is undoable (⌘Z, five levels): the document is shown again against the baseline from before, as reopening the window would show it. While the file is momentarily empty (an agent truncating before it writes) Undo waits.
 - **Copy Link to Section**, in a heading's context menu, copies a `path#anchor` link to the section.
+
+### Back and Forward
+
+⌘[ goes back to where a jump left from (a link in the document, the outline, a footnote, the ends, Find, N), ⌘] forward again (`back.js`). Going through several changes or matches is one jump, unless the reader scrolled in between.
 
 ### Resume
 

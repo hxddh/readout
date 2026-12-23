@@ -582,9 +582,19 @@ export function noteLanding(el = null) {
 
 // N's smooth scroll on its way: from the press, for as long as the page keeps
 // scrolling (a scroll event every frame), until it is where it was going.
+// Still when some frames, and some time, pass without one: a busy page that
+// draws no frame has not stopped.
 let going = () => false;
-let scrolledAt = 0;
-window.addEventListener('scroll', () => { scrolledAt = performance.now(); }, { passive: true });
+let still = 0, scrolledAt = 0;
+window.addEventListener('scroll', () => { scrolledAt = performance.now(); still = 0; }, { passive: true });
+function onItsWay(target, off) {
+  const began = scrolledAt = performance.now();
+  still = 0;
+  const mine = going = () => target.isConnected && Math.abs(off()) > 4 && performance.now() - began < 2000
+    && (still < 8 || performance.now() - scrolledAt < 120);
+  const frame = () => { if (going === mine && still < 8 && performance.now() - began < 2000) { still++; requestAnimationFrame(frame); } };
+  requestAnimationFrame(frame);
+}
 
 /** `first`: to the first unread change of the document (N arriving from another document). */
 export function jump(dir, first = false) {
@@ -642,8 +652,7 @@ export function jump(dir, first = false) {
   const go = once(() => visit(target, members));
   going = () => false;
   if (smooth()) {
-    const began = performance.now();
-    going = () => target.isConnected && Math.abs(off()) > 4 && performance.now() - Math.max(began, scrolledAt) < 120 && performance.now() - began < 1000;
+    onItsWay(target, off);
     window.scrollBy({ top: off(), behavior: 'smooth' });
     go();
   }

@@ -41,6 +41,10 @@ the runs of removals only, in a page laid out once, that the page is as tall
 skipped as laid out. `SEEDS=1,2` runs other seeds; `READOUT_WEB_BUILD`
 serves another build (to see a check fail on an older one).
 
+`web/test/changes.test.mjs` covers what an update leaves alone and what it
+marks: the line being read, the selection, disclosures, sideways scrolling,
+bars beside the changed lines only, when marks go, Back and Forward.
+
 ## 3. Signed-product smoke test
 
 `tools/smoke-run.py` launches the built app on a copy of `plan.md` and

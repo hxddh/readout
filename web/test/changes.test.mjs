@@ -49,6 +49,17 @@ function doc(n, extra = {}, html = i => `<p>para ${i} ${'lorem ipsum dolor sit a
 const key = (page, k, o = {}) => page.evaluate(([k, o]) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o })), [k, o]);
 
 const wait = (page, ms) => page.waitForTimeout(ms);
+/** Until nothing has scrolled for 20 frames and 300 ms (a busy machine draws a smooth scroll slowly). */
+const settled = page => page.evaluate(() => new Promise(done => {
+  const began = performance.now();
+  let last = '', since = began, frames = 0;
+  const frame = () => {
+    const now = [scrollY, ...[...document.querySelectorAll('pre, .table-wrap')].map(e => e.scrollLeft)].join(), t = performance.now();
+    if (now !== last) { last = now; since = t; frames = 0; } else frames++;
+    if ((frames >= 20 && t - since > 300) || t - began > 10000) done(); else requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}));
 const apply = (page, p) => page.evaluate(p => window.readout.apply(p), p);
 /** Blocks of any kind: [kind, html, src] each. */
 const blocks = list => patch(1, list.map(([kind, html, src], i) => ({ op: 'insert', slot: i + 1, after: i, html, kind, src })), { reset: true });
@@ -222,10 +233,10 @@ const fence = lines => '```text\n' + lines.join('\n') + '\n```';
   for (let i = 0; i < 3; i++) { await key(page, 'n'); went.push(await page.evaluate(() => +document.activeElement.dataset.slot)); await wait(page, 80); }
   await key(page, 'n', { shiftKey: true }); went.push(await page.evaluate(() => +document.activeElement.dataset.slot));
   check('N pressed quickly goes on to the next change each time, Shift-N back', JSON.stringify(went) === '[10,30,50,30]', JSON.stringify(went));
-  await wait(page, 900);
+  await settled(page);
   await page.evaluate(() => { const r = document.querySelector('.blk[data-slot="90"]').getBoundingClientRect(); window.scrollTo({ top: scrollY + r.top, behavior: 'instant' }); });
   await wait(page, 200);
-  await key(page, 'n'); await wait(page, 1500);
+  await key(page, 'n'); await settled(page);
   const row = await rect(page, 'document.querySelectorAll("tbody tr")[70]');
   check('N on a long table lands on the row that changed', row.top > 100 && row.bottom < 500, JSON.stringify(row));
   await page.close();
@@ -238,7 +249,7 @@ const fence = lines => '```text\n' + lines.join('\n') + '\n```';
   await apply(page, blocks(list));
   await apply(page, patch(2, [], { marks: [20, 40, 70].map(slot => ({ slot, kind: 'inserted' })) }));
   const y = () => page.evaluate(() => Math.round(scrollY));
-  const go = async js => { await page.evaluate(js); await wait(page, 900); return y(); };
+  const go = async js => { await page.evaluate(js); await settled(page); return y(); };
   await page.evaluate(() => window.scrollTo(0, 60)); await wait(page, 100);
   const start = await y();
   const far = await go("document.querySelector('a').click()");
@@ -261,9 +272,9 @@ const fence = lines => '```text\n' + lines.join('\n') + '\n```';
   await apply(page, blocks([...filler(3), ['code', code(lines).replace('data-lang="text"', 'data-lang="js"'), fence(lines)], ['table', wide, 't'], ...filler(12)]));
   await wait(page, 400);
   const seen = box => page.evaluate(box => { const r = [...CSS.highlights.get('ro-find-cur')][0], x = document.createRange(); x.setStart(r.startContainer, r.startOffset); x.setEnd(r.endContainer, r.endOffset); const a = x.getBoundingClientRect(), b = document.querySelector(box).getBoundingClientRect(); return { in: a.left >= b.left && a.right <= b.right, left: document.querySelector(box).scrollLeft }; }, box);
-  await page.evaluate(() => window.readout.find('needle')); await wait(page, 700);
+  await page.evaluate(() => window.readout.find('needle')); await settled(page);
   const one = await seen('.code-block pre');
-  await page.evaluate(() => window.readout.find('haystack')); await wait(page, 700);
+  await page.evaluate(() => window.readout.find('haystack')); await settled(page);
   const two = await seen('.table-wrap');
   check('a match far along a line of code scrolls into view', one.in && one.left > 100, JSON.stringify(one));
   check('a match in a far column of a wide table scrolls into view', two.in && two.left > 100, JSON.stringify(two));

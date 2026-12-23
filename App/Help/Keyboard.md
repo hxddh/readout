@@ -6,9 +6,10 @@ A file is **waiting** when it has unread changes, or was opened in the backgroun
 
 | Key | Action |
 | --- | --- |
-| <kbd>N</kbd> / <kbd>⇧N</kbd> (also <kbd>⌘]</kbd> / <kbd>⌘[</kbd>) | Next / previous unread change (on an edited block, shows which words changed, until you move on), then the next waiting file |
+| <kbd>N</kbd> / <kbd>⇧N</kbd> (also <kbd>⌥⌘]</kbd> / <kbd>⌥⌘[</kbd>) | Next / previous unread change, then the next waiting file |
 | <kbd>D</kbd> | Show / hide the words that changed in edited blocks on screen (also **View ▸ Show What Changed**) |
 | <kbd>⌘K</kbd> | Mark all as read (<kbd>⌘Z</kbd> undoes it) |
+| <kbd>⌘[</kbd> / <kbd>⌘]</kbd> | Back to where you were before a jump (the outline, a link, <kbd>N</kbd>, Find) / forward again |
 | <kbd>J</kbd> / <kbd>K</kbd> | Scroll down / up |
 | <kbd>G</kbd> / <kbd>⇧G</kbd> (also <kbd>⌘↑</kbd> / <kbd>⌘↓</kbd>) | Jump to top / end |
 | <kbd>Esc</kbd> | Close an open comparison or removed-text popup |
@@ -41,4 +42,4 @@ A file is **waiting** when it has unread changes, or was opened in the backgroun
 | <kbd>⌃⌘F</kbd> | Full screen |
 | <kbd>⌘,</kbd> | Settings |
 
-Links to source files open in your editor at the line: `src/app.ts:42`, `src/app.ts:42:7`, or GitHub-style `src/app.ts#L42`. The editor is the file's default app (VS Code, Cursor, Zed, Xcode and Sublime Text open at the line), or the one chosen in Settings.
+Links to source files open in your editor at the line: `src/app.ts:42`, `src/app.ts:42:7`, `src/app.ts:42-50`, or GitHub-style `src/app.ts#L42`. The editor is the file's default app (VS Code, Cursor, Zed, Xcode and Sublime Text open at the line), or the one chosen in Settings.
