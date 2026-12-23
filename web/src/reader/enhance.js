@@ -20,8 +20,10 @@ export function enhance(el) {
   for (const r of el.querySelectorAll('.remote-img')) setupRemoteImage(r);
   for (const m of el.querySelectorAll('.mermaid-block')) { setupMermaid(m); diagrams.add(m); }
   if (el.querySelector('.math, .math-block')) renderMath(el);
-  for (const img of el.querySelectorAll('img')) img.addEventListener('error', () => missing(img), { once: true });
-  for (const img of el.querySelectorAll('img')) if (!img.complete && !(img.getAttribute('width') && img.getAttribute('height'))) { images.push(img); sizeless = true; }
+  for (const img of el.querySelectorAll('img')) {
+    img.addEventListener('error', () => missing(img), { once: true });
+    if (!img.complete && !(img.getAttribute('width') && img.getAttribute('height'))) { images.push(img); sizeless = true; }
+  }
   setLang(el);
   markCjkEmphasis(el);
   markCodeBeforePunct(el);
