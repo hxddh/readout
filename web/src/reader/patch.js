@@ -1,6 +1,6 @@
 // Applies RenderPatches from the native side while keeping the reader's place.
 import { firstTimings, heartbeat, doc, slots, heights, strings, post, inViewport, trace, onKeptScroll, focused, isChunk, firstItem, nextItem, lastItem, prevItem } from './core.js';
-import { captureAnchor, restoreAnchor, keepPlace, anchorMiss, atBottom, fitsOnScreen, resizeObserver, scrollToElement, baseline } from './anchor.js';
+import { captureAnchor, restoreAnchor, holdLine, anchorMiss, atBottom, fitsOnScreen, resizeObserver, scrollToElement, baseline } from './anchor.js';
 import { forceLayout, place as placeItem, placeLast, unplace, reestimate, clearChunks, touched, estimateOf, itemEstimate, flushStarts, flushed, noteNext, settleNext, noteLead, leadIns, prevBlock, roughRect, unstale, cvOn } from './chunks.js';
 import { renderMarks, forgetDiff, watching, forgetMarks } from './marks.js';
 import { scheduleRail } from './rail.js';
@@ -9,6 +9,9 @@ import { askOnScreen } from './code.js';
 import { afterShown } from './holds.js';
 import { sources, tight, setLinks } from './copy.js';
 import { reportActiveHeading, headingsChanged } from './heading.js';
+import { keepReading, keepDisclosures } from './keep.js';
+import { markLines, measureLines, forgetLines } from './lines.js';
+import { forgetPlaces } from './back.js';
 
 const notice = document.getElementById('ro-notice');
 let first = true;
@@ -65,12 +68,14 @@ function fillBlock(el, op) {
   // A block in the document: its chunk's estimate follows the new content.
   if (isChunk(el.parentElement)) reestimate(el, estimateOp(op));
   forgetBlock(el);
+  const disclosures = keepDisclosures(el);
   el.innerHTML = op.html;
   if (op.src != null) sources.set(el, op.src); else sources.delete(el);
   if (op.tight) tight.add(el); else tight.delete(el);
   enhance(el);
   titleLinks(el);
   pathLinks(el);
+  disclosures();
 }
 
 /**
@@ -135,7 +140,12 @@ export function apply(p) {
   // with the notice saying so (not from its end, even for a reader who had
   // followed the old one to its end).
   const follow = following && !p.rewrite && (p.reset || nearViewport(p, anchor));
+  // The line being read, the reader's selection and how far they scrolled
+  // wide code stay as they are in the blocks filled again.
+  if (anchor && !place && !follow && !p.reset && p.ops.some(op => op.op === 'replace' && op.html != null && op.slot === anchor.slot)) holdLine(anchor);
+  const readAgain = p.reset ? () => {} : keepReading(p.ops);
   const { changed, rerendered, inserted, maybeVisible, headingsTouched } = applyOps(p, p.reset && fromTop);
+  if (p.reset) forgetPlaces();
 
   const t1 = performance.now();
   updateCv(!!p.reset);
@@ -159,7 +169,7 @@ export function apply(p) {
     doc.appendChild(e);
   }
 
-  renderMarks(p.marks || [], p.deletions || [], !!p.reset);
+  renderMarks(p.marks || [], p.deletions || [], !!p.reset, following);
 
   scheduleRail();
 
@@ -175,11 +185,14 @@ export function apply(p) {
   // in a large document the cost of the whole patch over again).
   const visibleChanged = maybeVisible.filter(el => el.isConnected && inViewport(el));
 
+  measureLines(visibleChanged);
+
   rebaselinePatch(p, changed, rerendered, firstLarge);
 
   if (isFirst) { firstTimings.apply_at = Math.round(t0); firstTimings.blocks = Math.round(t1 - t0); firstTimings.layout = Math.round(performance.now() - t1); firstTimings.visible_at_apply = document.visibilityState; }
 
   const restored = restorePlace(p, { follow, forced, anchor, changed });
+  readAgain();
   // Emptied, refilled only in part, or cut short so the page cannot scroll
   // to the reader's place (it then sits at the end, which is not following):
   // hold on to the place until a later patch can restore it. Not a reader at
@@ -278,6 +291,7 @@ function applyOps(p, showsTop) {
   if (p.reset) {
     for (const el of slots.values()) { resizeObserver.unobserve(el); forgetBlock(el); forgetMarks(el); }
     slots.clear();
+    forgetLines();
     clearChunks();
     document.getElementById('ro-empty')?.remove();
   }
@@ -290,7 +304,7 @@ function applyOps(p, showsTop) {
   for (const op of p.ops) {
     if (op.op === 'remove') {
       const el = slots.get(op.slot);
-      if (el) { headingsTouched ||= el.classList.contains('k-heading'); noteNext(nextItem(el)); noteLead(prevBlock(el)); resizeObserver.unobserve(el); forgetBlock(el); forgetMarks(el); unplace(el); slots.delete(op.slot); }
+      if (el) { headingsTouched ||= el.classList.contains('k-heading'); noteNext(nextItem(el)); noteLead(prevBlock(el)); resizeObserver.unobserve(el); forgetBlock(el); forgetMarks(el); unplace(el); slots.delete(op.slot); forgetLines(op.slot); }
     } else if (op.op === 'replace') {
       const el = slots.get(op.slot);
       if (!el) continue;
@@ -304,12 +318,12 @@ function applyOps(p, showsTop) {
       headingsTouched ||= op.kind === 'heading' || el.classList.contains('k-heading');
       noteNext(nextItem(el));
       const wasMarked = el.className.match(/m-(inserted|modified|state)/)?.[0];
-      const wasRead = el.classList.contains('m-read');
+      const wasRead = el.classList.contains('m-read'), wasLines = el.classList.contains('m-lines');
       fillBlock(el, op);
       noteLead(el); noteLead(prevBlock(el));
       if (op.change === 'content') forgetDiff(op.slot);
       // A silent re-render keeps the mark as it was, read or not.
-      if (wasMarked && op.change === 'silent') { el.classList.add(wasMarked); if (wasRead) el.classList.add('m-read'); }
+      if (wasMarked && op.change === 'silent') { el.classList.add(wasMarked); if (wasRead) el.classList.add('m-read'); if (wasLines) markLines(el); }
       if (op.change !== 'silent') { changed.add(op.slot); if (!p.reset) maybeVisible.push(el); }
       else rerendered.push(el);
     } else if (op.op === 'insert') {
@@ -425,7 +439,8 @@ export function hideNotice(text) {
   if (notice.hidden || notice.textContent !== text) return;
   clearTimeout(showNotice.t);
   noticeWaiting = false;
-  keepPlace(() => { notice.hidden = true; notice.style.opacity = ''; }, { bottom: false });
+  notice.hidden = true;
+  notice.style.opacity = '';
 }
 
 export function noticeMaybeSeen() {
@@ -435,13 +450,10 @@ window.addEventListener('focus', noticeMaybeSeen);
 document.addEventListener('visibilitychange', noticeMaybeSeen);
 
 function countDownNotice() {
-  // It fades out, then leaves the flow above the document: hiding it keeps
-  // the reader's place.
+  // (It floats over the page: showing or hiding it moves nothing.)
   showNotice.t = setTimeout(() => {
     notice.style.opacity = '0';
-    showNotice.t = setTimeout(() => {
-      keepPlace(() => { notice.hidden = true; notice.style.opacity = ''; }, { bottom: false });
-    }, NOTICE_FADE_MS);
+    showNotice.t = setTimeout(() => { notice.hidden = true; notice.style.opacity = ''; }, NOTICE_FADE_MS);
   }, NOTICE_MS);
 }
 

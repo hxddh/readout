@@ -20,10 +20,26 @@ export function enhance(el) {
   for (const r of el.querySelectorAll('.remote-img')) setupRemoteImage(r);
   for (const m of el.querySelectorAll('.mermaid-block')) { setupMermaid(m); diagrams.add(m); }
   if (el.querySelector('.math, .math-block')) renderMath(el);
+  for (const img of el.querySelectorAll('img')) img.addEventListener('error', () => missing(img), { once: true });
   for (const img of el.querySelectorAll('img')) if (!img.complete && !(img.getAttribute('width') && img.getAttribute('height'))) { images.push(img); sizeless = true; }
   setLang(el);
   markCjkEmphasis(el);
   markCodeBeforePunct(el);
+}
+
+/** An image whose file is not there: which file, in its place (the system's broken-image mark says nothing). */
+function missing(img) {
+  if (!img.isConnected || img.closest('.remote-img')) return;
+  const src = img.getAttribute('src') ?? '';
+  let path = src.replace(/^readout:\/\/file\//i, '/').replace(/[?#].*$/, '');
+  try { path = decodeURIComponent(path); } catch { /* as it is */ }
+  if (/^data:|^blob:/i.test(src) || !path) return;
+  const note = document.createElement('span');
+  note.className = 'img-missing';
+  note.title = path;
+  note.textContent = (strings.imageMissing || 'Image not found: %@').replace('%@', () => path.split('/').pop());
+  img.classList.add('missing');
+  img.after(note);
 }
 
 // Inline code right before full-width punctuation (`results/` 。): the

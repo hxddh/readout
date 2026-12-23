@@ -554,14 +554,14 @@ for (const dark of [false, true]) {
         el.classList.remove(...cls);
         return out;
       };
-      return { edited: bar(a), added: bar(b, ['m-inserted']), ticked: bar(b, ['m-state']), read: bar(b, ['m-modified', 'm-read']) };
+      return { edited: bar(a), added: bar(b, ['m-inserted']), ticked: bar(b, ['m-state']), read: bar(b, ['m-modified', 'm-read', 'm-fade']) };
     }, [ms, rs]);
   }
   await page.emulateMedia({ reducedMotion: null });
   check(`every change bar reaches 3:1, with the default and a grey accent (${th})`,
     Object.values(bars).every(k => [k.edited, k.added, k.ticked].every(x => x.ratio >= 3 && x.w === 3)), JSON.stringify(bars));
   const g8 = bars['#8c8c8c'];
-  check(`a ticked box is marked with the change bar, not a dot; a read mark is gone (${th})`,
+  check(`a ticked box is marked with the change bar, not a dot; a read mark faded is gone (${th})`,
     g8.ticked.w === g8.added.w && g8.ticked.h === g8.added.h && g8.ticked.h > 10 && g8.read.alpha === 0, JSON.stringify(g8));
   await page.evaluate(m => window.readout.toggleDiff(m), ms);
   await page.evaluate(() => document.querySelector('.del-mark > button').click());

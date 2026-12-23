@@ -3,6 +3,7 @@ import { strings, quicklook, timed } from './core.js';
 import { unreadElements, focusBlock, visit, pulse, once } from './marks.js';
 import { scrollToElement } from './anchor.js';
 import { roughRect } from './chunks.js';
+import { leaving } from './back.js';
 
 const rail = document.getElementById('ro-rail');
 let railQueued = false;
@@ -71,6 +72,7 @@ rail.addEventListener('click', e => {
   const tick = e.target instanceof Element ? e.target.closest('button[data-i]') : null;
   const el = tick ? targets[+tick.dataset.i] : null;
   if (!el?.isConnected) return;
+  leaving({ step: true });
   // (Read once it lands: a jump onto code not coloured yet waits for it.)
   scrollToElement(el, { center: true, landed: once(() => visit(el)) }); focusBlock(el); pulse(el);
 });

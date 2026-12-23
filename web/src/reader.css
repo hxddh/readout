@@ -376,6 +376,13 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 2em 0; }
 /* Rounded corners, but not so round that a small inline icon becomes a blob. */
 img { max-width: 100%; height: auto; border-radius: min(6px, 12%); }
 p.img-only img { display: block; }
+/* An image whose file is not there: a line saying so (enhance.js: missing). */
+#ro-doc img.missing { display: none; }
+.img-missing {
+  display: inline-block; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere;
+  font-size: var(--fs-sm); font-style: normal; color: var(--text-2);
+  border: 1px dashed var(--rule); border-radius: 8px; padding: 0.3em 0.8em;
+}
 /* An image a landing showed before it loaded, its size not given (enhance.js:
    reserve): a box for a picture until it has, then its own size. A line's
    own, inline; one standing alone, the column's width. The screen's only. */
@@ -724,10 +731,12 @@ details ul, details ol { padding-left: 1.5em; }
 .k-listItem:has(> .li-last)::before { bottom: var(--flow); }
 /* One bar for every change (added, edited, a box ticked), at full strength:
    3:1 on the page in light and dark, a grey (Graphite) accent too. What kind
-   it was is in the rail's label and VoiceOver's, and N opens an edit's
-   comparison. Once read it fades out (the transition above) and goes. */
+   it was is in the rail's label and VoiceOver's. Read, it goes once it has
+   left the screen; Mark All as Read fades it out (the transition above). */
 .blk:is(.m-inserted, .m-modified, .m-state)::before { background: var(--accent); }
-.blk.m-read::before { background: transparent; }
+.blk.m-fade::before { background: transparent; opacity: 0; }
+/* An edit's bar is only beside the lines that changed (lines.js: --bars, from the block's top). */
+.blk.m-lines::before { top: 0; bottom: 0; border-radius: 0; background-color: transparent; background-image: var(--bars, none); }
 /* The edit mark opens the comparison: a wider target than the 3 px bar. */
 .blk.wd-has::before {
   cursor: pointer;
@@ -774,7 +783,7 @@ details ul, details ol { padding-left: 1.5em; }
   border-bottom: 5px solid transparent;
   transition: border-color 600ms ease;
 }
-.del-mark.m-read > button::before { border-left-color: transparent; }
+.del-mark.m-fade > button::before { border-left-color: transparent; }
 .del-pop {
   position: absolute;
   left: 0; right: 0; top: 0.2em; z-index: 5;
@@ -820,8 +829,9 @@ details ul, details ol { padding-left: 1.5em; }
 
 /* Rewrite notice */
 #ro-notice {
-  position: sticky; top: 10px; z-index: 20;
-  margin: 0 auto 1.4em; width: max-content; max-width: 100%;
+  /* Over the page: it comes and goes without moving the text. */
+  position: fixed; top: 10px; left: 0; right: 0; z-index: 20;
+  margin: 0 auto; width: max-content; max-width: calc(100% - 2rem); box-sizing: border-box;
   font-size: var(--fs-xs); color: var(--text-2);
   background: var(--bg); padding: 4px 12px; border-radius: 999px;
   box-shadow: 0 0 0 1px var(--rule);

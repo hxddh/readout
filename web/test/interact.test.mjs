@@ -1183,9 +1183,9 @@ for (const n of [60, 400]) {
   await page.close();
 }
 
-// 37. 3.9 E1: one mark per change, gone once read: the bar fades out and
-//     the block carries no mark a moment later (no hairline for 10 s), a
-//     removal marker too. Reduced motion: no fade.
+// 37. 7.0: a mark read stays while it is on screen and goes once it has left,
+//     a removal marker too; Mark All as Read fades them out within a second.
+//     Reduced motion: no fade.
 {
   const page = await newPage();
   const r = doc(30, i => `<p style="min-height:60px">para ${i}</p>`);
@@ -1199,68 +1199,45 @@ for (const n of [60, 400]) {
     const b = document.querySelector('.blk[data-slot="3"]');
     return { cls: b.className, bar: getComputedStyle(b, '::before').backgroundColor, del: !!document.querySelector('.del-mark') };
   });
-  check('a read bar fades out and its mark goes within a second, a removal marker too',
-    readAt >= 0 && !/m-(inserted|read)/.test(after.cls) && after.bar === 'rgba(0, 0, 0, 0)' && !after.del, JSON.stringify({ readAt, ...after }));
+  check('a bar read stays while its block is on screen, a removal marker too',
+    readAt >= 0 && /m-read/.test(after.cls) && after.bar === 'rgb(10, 132, 255)' && after.del, JSON.stringify({ readAt, ...after }));
+  const left = await page.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    window.scrollTo(0, 1200); await wait(200); window.scrollTo(0, 0); await wait(200);
+    return { cls: document.querySelector('.blk[data-slot="3"]').className, del: !!document.querySelector('.del-mark') };
+  });
+  check('a mark read is gone once it has left the screen', !/m-/.test(left.cls) && !left.del, JSON.stringify(left));
+  await page.evaluate(p => window.readout.apply(p), patch(2, [], { marks: [{ slot: 4, kind: 'modified' }], deletions: [{ id: 9, after: 5, count: 1, preview: 'x' }] }));
+  const all = await page.evaluate(async () => {
+    window.readout.markAllRead();
+    const at0 = getComputedStyle(document.querySelector('.blk[data-slot="4"]'), '::before').transitionProperty;
+    await new Promise(r => setTimeout(r, 1000));
+    return { at0, cls: document.querySelector('.blk[data-slot="4"]').className, del: !!document.querySelector('.del-mark') };
+  });
+  check('Mark All as Read: marks on screen fade and go within a second', !/m-/.test(all.cls) && !all.del, JSON.stringify(all));
   const motion = await page.evaluate(() => ({ bar: getComputedStyle(document.querySelector('.blk'), '::before').transitionDuration }));
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.evaluate(p => window.readout.apply(p), patch(2, [], { deletions: [{ id: 8, after: 5, count: 1 }] }));
+  await page.evaluate(p => window.readout.apply(p), patch(3, [], { deletions: [{ id: 8, after: 5, count: 1 }] }));
   const still = await page.evaluate(() => ({ bar: getComputedStyle(document.querySelector('.blk'), '::before').transitionDuration,
     del: getComputedStyle(document.querySelector('.del-mark > button'), '::before').transitionDuration }));
   check('a read mark fades, and with reduced motion it does not', /0\.6s/.test(motion.bar) && /^0s/.test(still.bar) && /^0s/.test(still.del), JSON.stringify({ motion, still }));
   await page.close();
 }
 
-// 38. 3.9 E4: N landing on an edited block shows which words changed; the
-//     comparison N opened closes as N moves on. One opened by D or a click
-//     stays as the reader left it; an edit with no earlier text opens none.
+// 38. 7.0: N goes from change to change and opens nothing: the page is as the
+//     reader left it. A comparison they opened (D, a click) stays open.
 {
   const page = await newPage();
   const r = doc(80, i => `<p style="min-height:100px">para ${i}</p>`);
   const diff = 'para <del>old</del><ins>new</ins>';
-  r.marks = [{ slot: 10, kind: 'modified', diff }, { slot: 25, kind: 'modified', diff }, { slot: 40, kind: 'modified', diff: '' }, { slot: 55, kind: 'modified', diff }, { slot: 70, kind: 'inserted' }];
+  r.marks = [{ slot: 10, kind: 'modified', diff }, { slot: 25, kind: 'modified', diff }, { slot: 40, kind: 'modified', diff: '' }, { slot: 55, kind: 'inserted' }];
   await page.evaluate(p => { window.scrollTo(0, 0); window.readout.apply(p); }, r);
   const open = () => page.evaluate(() => [...document.querySelectorAll('.blk.wd-open')].map(b => +b.dataset.slot));
   const steps = [];
-  await key(page, 'n'); await page.waitForTimeout(700); steps.push(await open());          // on 10
-  await key(page, 'n'); await page.waitForTimeout(700); steps.push(await open());          // on 25: 10 closes
-  await page.evaluate(() => window.readout.toggleDiff(10));                                 // the reader opens 10 again
-  await key(page, 'n'); await page.waitForTimeout(700); steps.push(await open());          // on 40 (nothing to compare): 25 closes
-  await key(page, 'n'); await page.waitForTimeout(700); steps.push(await open());          // on 55
-  await key(page, 'n'); await page.waitForTimeout(700); steps.push(await open());          // on 70 (added): 55 closes, 10 stays
-  const want = [[10], [25], [10], [10, 55], [10]];
-  check('N on an edited block opens its comparison and closes it moving on; one the reader opened stays',
-    JSON.stringify(steps) === JSON.stringify(want), JSON.stringify(steps));
-  await page.close();
-}
-
-// 39. E4 (review): a comparison N opened closes when N, with nothing left
-//     here, goes on to the next document; and one the reader closed and
-//     opened again (a click, D, Escape) is theirs: N moving on leaves it.
-{
-  const page = await newPage();
-  const diff = 'para <del>old</del><ins>new</ins>';
-  const r = doc(60, i => `<p style="min-height:100px">para ${i}</p>`);
-  r.marks = [{ slot: 10, kind: 'modified', diff }];
-  await page.evaluate(p => { window.scrollTo(0, 0); window.__msgs.length = 0; window.readout.apply(p); }, r);
-  const open = () => page.evaluate(() => [...document.querySelectorAll('.blk.wd-open')].map(b => +b.dataset.slot));
-  await key(page, 'n'); await page.waitForTimeout(700);
-  const landed = await open();
-  await key(page, 'n'); await page.waitForTimeout(150);   // 10 is read: nothing left here
-  const handedOff = await page.evaluate(() => window.__msgs.some(m => m.type === 'nothing' && m.jump));
-  const afterHandOff = await open();
-  check('the comparison N opened closes when N goes on to the next document',
-    JSON.stringify(landed) === '[10]' && handedOff && afterHandOff.length === 0, JSON.stringify({ landed, handedOff, afterHandOff }));
-
-  const r2 = doc(60, i => `<p style="min-height:100px">para ${i}</p>`);
-  r2.marks = [{ slot: 10, kind: 'modified', diff }, { slot: 30, kind: 'modified', diff }, { slot: 45, kind: 'modified', diff }];
-  await page.evaluate(p => { window.scrollTo(0, 0); window.readout.apply(p); }, r2);
-  const kept = [];
-  await key(page, 'n'); await page.waitForTimeout(700);                       // N opens 10
-  await page.evaluate(() => { window.readout.toggleDiff(10); window.readout.toggleDiff(10); });   // closed and opened again by the reader
-  await key(page, 'n'); await page.waitForTimeout(700); kept.push(await open());   // on 30: 10 stays
-  await key(page, 'Escape'); await key(page, 'd');                             // Escape closes all, D opens 30 again
-  await key(page, 'n'); await page.waitForTimeout(700); kept.push(await open());   // on 45: 30 stays
-  check('a comparison the reader reopened stays when N moves on', JSON.stringify(kept) === JSON.stringify([[10, 30], [30, 45]]), JSON.stringify(kept));
+  await key(page, 'n'); await page.waitForTimeout(700); steps.push(await open());
+  await key(page, 'd'); steps.push(await open());   // the reader asks what changed on 10
+  for (let i = 0; i < 3; i++) { await key(page, 'n'); await page.waitForTimeout(700); steps.push(await open()); }
+  check('N opens no comparison, and leaves the reader\'s open', JSON.stringify(steps) === JSON.stringify([[], [10], [10], [10], [10]]), JSON.stringify(steps));
   await page.close();
 }
 

@@ -5,6 +5,7 @@ import { doc, slots, heights, trace, keptScroll, onKeptScroll, isChunk, nextItem
 import { scheduleRail } from './rail.js';
 import { forceLayout, laidOut, estimateOf, neverLaidOut, cv, scrolledTo } from './chunks.js';
 import { holdJump } from './enhance.js';
+import { lineAtTop, lineMoved } from './textmap.js';
 
 /** First block whose bottom edge is below the top of the viewport. */
 function topBlock() {
@@ -46,6 +47,27 @@ export function captureAnchor() {
 }
 
 /**
+ * The anchor's own block is about to be edited: the line the reader is on in
+ * it is what stays in place (a line added to long code or a table below must
+ * not move it, one added above must move the page), not a share of its
+ * height. A block whose top shows keeps its top.
+ */
+export function holdLine(a) {
+  const el = slots.get(a.slot);
+  if (!el) return;
+  a.edited = true;
+  a.line = a.offset > 8 ? lineAtTop(el) : null;
+}
+
+/** How far below its place `a`'s block `el` is, by the line held, its top, or (`changed`: reflowed) the share of it above. */
+function missOf(a, el, changed) {
+  const r = el.getBoundingClientRect();
+  if (!changed) return r.top + a.offset;
+  if (a.edited && a.offset <= 8) return r.top + a.offset;
+  return (a.line && lineMoved(el, a.line)) ?? r.top + a.ratio * r.height;
+}
+
+/**
  * Returns whether the reader is back at the anchor: its own block was there,
  * and the page could scroll to put it where it was (a document cut short
  * cannot scroll that far).
@@ -55,10 +77,10 @@ export function restoreAnchor(a, changedSlots) {
   const el = slots.get(a.slot);
   if (el) {
     forceLayout(el);
-    const r = el.getBoundingClientRect();
-    const want = changedSlots.has(a.slot) ? a.ratio * r.height : a.offset;
-    keepBy(r.top + want);
-    return slots.has(a.slot) && Math.abs(el.getBoundingClientRect().top + want) <= 1;
+    const miss = missOf(a, el, changedSlots.has(a.slot));
+    const y = document.scrollingElement.scrollTop;
+    keepBy(miss);
+    return Math.abs(miss - (document.scrollingElement.scrollTop - y)) <= 1;
   }
   // The anchor block is gone: the block that followed it takes its place at
   // the top (or, at the end of the document, the one before it ends there).
@@ -95,9 +117,7 @@ function keepBy(dy) {
  */
 export function anchorMiss(a, changedSlots) {
   const el = a && slots.get(a.slot);
-  if (!el) return 0;
-  const r = el.getBoundingClientRect();
-  return r.top + (changedSlots.has(a.slot) ? a.ratio * r.height : a.offset);
+  return el ? missOf(a, el, changedSlots.has(a.slot)) : 0;
 }
 
 /** `el`'s height (and its chunk's) taken as they are now, after a change whose place the caller kept. */

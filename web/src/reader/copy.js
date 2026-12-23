@@ -52,7 +52,7 @@ function withDefinitions(md) {
 }
 
 // Page furniture: never content, never copied.
-const CHROME = 'button, .cb-tools, .wd-panel, .del-pop, .del-mark, .katex-mathml';
+const CHROME = 'button, .cb-tools, .img-missing, .wd-panel, .del-pop, .del-mark, .katex-mathml';
 // Content text the reader can select (formulas by their visible rendering).
 function contentText(n) {
   if (!n.data.trim()) return false;

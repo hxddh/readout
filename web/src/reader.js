@@ -20,6 +20,7 @@ firstTimings.script_at = Math.round(performance.now());
 // paint was reported (SmokeTest: cold_page_gap_ms, cold_page_gap_at_ms).
 heartbeat();
 import { find, findEnd } from './reader/find.js';
+import { leaving, travel } from './reader/back.js';
 
 // ---------------------------------------------------------------- Links & keys
 
@@ -45,6 +46,7 @@ doc.addEventListener('click', ev => {
     if (!target) return;
     // Footnotes and their back-references land mid-screen and show where.
     const note = a.matches('[data-footnote-ref], [data-footnote-backref]');
+    leaving();
     scrollToElement(target, { center: note });
     noteLanding(target);
     if (note) pulse(target.closest('li, sup') || target);
@@ -164,6 +166,7 @@ function scrollToEdge(end) {
   const se = document.scrollingElement;
   const mine = edge = { end, y: 0 };
   const aim = () => { window.scrollTo(0, end ? se.scrollHeight : 0); mine.y = se.scrollTop; noteLanding(); };
+  leaving();
   aim();
   const until = performance.now() + AIM_MS;
   const reaim = () => {
@@ -341,6 +344,7 @@ function setAppearance(o) {
 function scrollToSlot(slot) {
   const el = slots.get(slot);
   if (!el) return;
+  leaving();
   // (What shows above it: room for the chunk before to be laid out if it shows.)
   aimAt(el, () => el.getBoundingClientRect().top - 16, () => { pinActiveHeading(slot); noteLanding(el); pinLanding(el); }, 16);
 }
@@ -363,7 +367,7 @@ function scrollToAnchor(a) {
 
 function scrollToFragment(o) {
   const target = resolveFragment(o && o.fragment);
-  if (target) { scrollToElement(target, { gap: 16 }); noteLanding(target); reportActiveHeading(); }
+  if (target) { leaving(); scrollToElement(target, { gap: 16 }); noteLanding(target); reportActiveHeading(); }
 }
 
 window.readout = {
@@ -388,6 +392,9 @@ window.readout = {
   preparePrint,
   nextChange: () => jump(1),
   previousChange: () => jump(-1),
+  // Go ▸ Back and Forward: to where a jump left from.
+  back: () => travel(-1, scrollToAnchor),
+  forward: () => travel(1, scrollToAnchor),
   // N went on from another document with nothing unread left: to this one's first change.
   firstChange: () => jump(1, true),
   selectedSlots,
