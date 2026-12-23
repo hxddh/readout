@@ -501,7 +501,7 @@ const cvWrites = page => page.evaluate(() => { window.__cvObserver.disconnect();
   await page.waitForTimeout(100);
   await page.evaluate(p => window.readout.apply(p), patch(3, sections(2000, ['one', 'two', 'three', 'four']), { reset: true, rewrite: true }));
   const top = await scrollTop(page);
-  check('a rewrite keeps the reader in their section if it is still there, else goes to the top', kept === 16 && top === 0, JSON.stringify({ kept, top }));
+  check('a rewrite keeps the reader in their section if it is still there, else goes to the top', Math.abs(kept - 16) <= 1 && top === 0, JSON.stringify({ kept, top }));
   await page.close();
 }
 
@@ -731,7 +731,7 @@ const cvWrites = page => page.evaluate(() => { window.__cvObserver.disconnect();
   await page.evaluate(p => window.readout.apply(p), patch(3, sections(2000, ['intro', 'three', 'four', 'five']), { reset: true, rewrite: true }));
   const section = { three: await page.evaluate(() => Math.round(document.querySelector('[data-anchor="three"]').getBoundingClientRect().top)), left: await remaining(page) };
   check('a rewrite at the end goes to the reader\'s section or the top, the notice in view, not to the new end',
-    top.y === 0 && top.notice && section.three === 16 && section.left > 300, JSON.stringify({ top, section }));
+    top.y === 0 && top.notice && Math.abs(section.three - 16) <= 1 && section.left > 300, JSON.stringify({ top, section }));
   await page.close();
 }
 

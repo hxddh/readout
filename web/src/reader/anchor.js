@@ -154,6 +154,7 @@ export function rebaselineHeights() {
 export function keepPlace(change, { ratio = false, anchor = captureAnchor(), bottom = atBottom() } = {}) {
   change();
   holdPlace(anchor, bottom, ratio);
+  repin();
   rebaselineHeights();
 }
 
@@ -230,19 +231,37 @@ let settleQueued = false;
 
 /**
  * Where a jump landed (N, an outline click) stays put while the blocks
- * around it are laid out, for as long as the jump aims (or until the reader
- * scrolls): blocks above it that change size grow or shrink upward. Its own
+ * around it are laid out and drawn (a diagram can take seconds), until the
+ * reader scrolls: blocks above it that change size grow or shrink upward. Its own
  * top is kept, not a sum of the changes above it: near the end of the page
  * the page growing shorter has moved the scroll position already.
  */
-let landed = null;   // {el, top, until, y}: its top on screen, and where the page was left
+let landed = null;   // {el, top, y}: its top on screen, and where the page was left
 // The page at its end: a scroll position moved since a jump left it may be
 // the page growing shorter (a chunk near the end laid out), not the reader.
 export const atEnd = () => { const se = document.scrollingElement; return se.scrollTop >= se.scrollHeight - window.innerHeight - 1; };
 onKeptScroll(dy => { if (landed) landed.y += dy; });
 export function pinLanding(el) {
   landed = cv()
-    ? { el, top: el.getBoundingClientRect().top, until: performance.now() + 1000, y: document.scrollingElement.scrollTop } : null;
+    ? { el, top: el.getBoundingClientRect().top, y: document.scrollingElement.scrollTop } : null;
+}
+
+/**
+ * Something above the landing changed height in this very task, not made up
+ * for yet (the resize observer runs with the frame): done now, before the
+ * place is measured again.
+ */
+export function settleLanding() {
+  if (!landed || !landed.el.isConnected || Math.abs(document.scrollingElement.scrollTop - landed.y) > 2) return;
+  keepBy(landed.el.getBoundingClientRect().top - landed.top);
+}
+
+/** A patch has put the reader's place back: a landing stays from now on where that left it. */
+export function repin() {
+  if (!landed) return;
+  if (!landed.el.isConnected) { landed = null; return; }
+  landed.top = landed.el.getBoundingClientRect().top;
+  landed.y = document.scrollingElement.scrollTop;
 }
 
 /** A long jump aims again every frame for this long (aimAt; reader.js's scrollToEdge). */
@@ -299,7 +318,7 @@ export function aimAt(el, off, landed, room = 0, waited = false) {
  */
 function keptBlock(resized, chunks, firstChunks, above) {
   if (landed) {
-    if (landed.el.isConnected && performance.now() < landed.until && (Math.abs(document.scrollingElement.scrollTop - landed.y) <= 2 || atEnd())) return landed.el;
+    if (landed.el.isConnected && (Math.abs(document.scrollingElement.scrollTop - landed.y) <= 2 || atEnd())) return landed.el;
     landed = null;
   }
   const first = topBlock();

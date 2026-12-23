@@ -4,7 +4,7 @@
 // lazily near the viewport.
 import * as hl from '../highlight.js';
 import { doc, root, strings, post, inViewport, prevItem, nextItem, WIDE, timed } from './core.js';
-import { keepPlace } from './anchor.js';
+import { keepPlace, settleLanding } from './anchor.js';
 import { waitingForChunk, skippedChunk } from './chunks.js';
 import { setupCode, keepColours, keptIn, forgetCode, askedBlocks, takeFresh, askOnScreen, newDocument, foldedCodeOf } from './code.js';
 import { hold, drop, shown, waits, pending, isCode, holdFirst, shownAnew, unpainted } from './holds.js';
@@ -387,6 +387,7 @@ export function grows(x, change) {
   if (!landedOn.has(x)) return change();
   const at = landedOn.get(x);
   landedOn.delete(x);
+  settleLanding();
   const r = at?.isConnected ? at.getBoundingClientRect() : null;
   if (r && r.bottom > 0 && r.top < innerHeight) keepPlace(change, { anchor: { slot: +at.dataset.slot, offset: -r.top, ratio: 0 } });
   else keepPlace(change);

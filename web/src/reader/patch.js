@@ -1,6 +1,6 @@
 // Applies RenderPatches from the native side while keeping the reader's place.
 import { firstTimings, heartbeat, doc, slots, heights, strings, post, inViewport, trace, onKeptScroll, focused, isChunk, firstItem, nextItem, lastItem, prevItem } from './core.js';
-import { captureAnchor, restoreAnchor, holdLine, anchorMiss, atBottom, fitsOnScreen, resizeObserver, scrollToElement, baseline } from './anchor.js';
+import { captureAnchor, restoreAnchor, repin, holdLine, anchorMiss, atBottom, fitsOnScreen, resizeObserver, scrollToElement, baseline } from './anchor.js';
 import { forceLayout, place as placeItem, placeLast, unplace, reestimate, clearChunks, touched, estimateOf, itemEstimate, flushStarts, flushed, noteNext, settleNext, noteLead, leadIns, prevBlock, roughRect, unstale, cvOn } from './chunks.js';
 import { renderMarks, forgetDiff, watching, forgetMarks } from './marks.js';
 import { scheduleRail } from './rail.js';
@@ -192,6 +192,7 @@ export function apply(p) {
   if (isFirst) { firstTimings.apply_at = Math.round(t0); firstTimings.blocks = Math.round(t1 - t0); firstTimings.layout = Math.round(performance.now() - t1); firstTimings.visible_at_apply = document.visibilityState; }
 
   const restored = restorePlace(p, { follow, forced, anchor, changed });
+  if (p.ops.length) repin();
   readAgain();
   // Emptied, refilled only in part, or cut short so the page cannot scroll
   // to the reader's place (it then sits at the end, which is not following):

@@ -121,7 +121,8 @@ export function forceLayout(el, room = 0) {
   // Near the screen already: it is laid out, and so are its neighbours.
   if (!cv() || !isChunk(c) || c.classList.contains('near')) return;
   // The chunks before and after it, when what the screen shows above `el`
-  // (room) or two screens below it reach into them by its items' estimates:
+  // (room; as `c` is laid out) or two screens below it (by its items'
+  // estimates) reach into them:
   // a target centred, or near its chunk's end. A chunk on screen is never
   // contained (its paint would clip what blocks draw past the gutters, wide
   // code and tables). Not otherwise: laying out long code there would make
@@ -129,17 +130,19 @@ export function forceLayout(el, room = 0) {
   // top is laid out in the next frame, as the chunk comes near).
   const item = el === c ? null : el.closest('#ro-doc > .chunk > *');
   let above = 0, below = 0;
-  if (item) {
-    for (let e = item.previousElementSibling; e && above < room; e = e.previousElementSibling) above += estimates.get(e) || 0;
-    for (let e = item; e && below < 2 * innerHeight; e = e.nextElementSibling) below += estimates.get(e) || 0;
-  }
-  const around = [!item || above < room ? c.previousElementSibling : null, c, !item || below < 2 * innerHeight ? c.nextElementSibling : null];
-  for (const x of around) {
-    if (!isChunk(x) || forced.has(x) || x.classList.contains('near')) continue;
+  const force = x => {
+    if (!isChunk(x) || forced.has(x) || x.classList.contains('near')) return;
     forced.add(x);
     show(x);
     requestAnimationFrame(() => requestAnimationFrame(() => { forced.delete(x); timed('chunks', () => show(x)); }));
+  };
+  force(c);
+  if (item) {
+    if (room) above = item.getBoundingClientRect().top - c.getBoundingClientRect().top;
+    for (let e = item; e && below < 2 * innerHeight; e = e.nextElementSibling) below += estimates.get(e) || 0;
   }
+  if (!item || above < room) force(c.previousElementSibling);
+  if (!item || below < 2 * innerHeight) force(c.nextElementSibling);
 }
 
 /**
