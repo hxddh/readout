@@ -103,7 +103,7 @@ enum BaselineStore {
         let prefetch = Prefetch(key: key(for: url), url: url)
         queue.async(qos: .userInitiated) {
             let record = load(url)
-            DispatchQueue.main.async { MainActor.assumeIsolated { prefetch.finish(record) } }
+            MainHandoff.post { prefetch.finish(record) }
         }
         return prefetch
     }

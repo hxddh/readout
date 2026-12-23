@@ -46,15 +46,15 @@ import Testing
         #expect(session.baseline.count >= 3)
     }
 
-    /// A first open whose committed version is mostly different: no marks
-    /// (a rewrite), and the notice says it was rewritten since the last
+    /// A first open whose committed version is mostly different: all of it
+    /// is marked (a rewrite), and the notice says it was rewritten since the last
     /// commit, not only "This file was rewritten" (3.7: nothing said so).
     @Test func aFirstOpenMostlyRewrittenSinceTheCommitSaysSo() {
         let head = (1...8).map { "Committed paragraph number \($0) about the old plan." }.joined(separator: "\n\n")
         let now = (1...8).map { "The agent's new paragraph \($0) for a different plan entirely." }.joined(separator: "\n\n")
         let s = DocumentSession()
         let patch = s.load(MarkdownParser.parse(now), baseline: MarkdownParser.parse(head).blocks.map(BlockKey.init))
-        #expect(patch.rewrite && s.unreadCount == 0)
+        #expect(patch.rewrite && s.unreadCount == 8)
         #expect(CommitNotice.after(rewrite: patch.rewrite, unread: s.unreadCount) == .rewritten)
         #expect(CommitNotice.after(rewrite: false, unread: 2) == .marked)
         #expect(CommitNotice.after(rewrite: false, unread: 0) == nil)

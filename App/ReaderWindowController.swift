@@ -200,6 +200,11 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
         super.init(window: window)
         window.delegate = self
 
+        // The file is read and parsed while the window is made (MainHandoff).
+        watcher = FileWatcher(url: self.url, onChange: { [weak self] change in self?.fileChanged(change) },
+                              onRetarget: { [weak self] target in if let self { self.retargeted(to: target) } })
+        load()
+
         buildContent()
         buildToolbar()
         configureWebView()
@@ -219,13 +224,19 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
         fitSidebar()
 
         model.onSelectHeading = { [weak self] slot in self?.jumpToHeading(slot) }
-        watcher = FileWatcher(url: self.url, onChange: { [weak self] change in self?.fileChanged(change) },
-                              onRetarget: { [weak self] target in if let self { self.retargeted(to: target) } })
-        load()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Before the window shows: the document, if it has been read and parsed
+    /// by now, goes to the page, which lays it out while the window comes up.
+    /// The page first gets the size it will have, so it lays out once.
+    func applyIfRead() {
+        guard webView.isReady, loadState == .loading else { return }
+        window?.contentView?.layoutSubtreeIfNeeded()
+        MainHandoff.runReady()
+    }
 
     // MARK: Layout
 
@@ -476,7 +487,7 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
         case #selector(compareWithLastCommit(_:)):
             // A file in a git repository (git itself is asked when chosen).
             return loadState == .loaded && inRepository
-        case #selector(showWhatChanged(_:)):
+        case #selector(showWhatChanged(_:)), #selector(goBackInDocument(_:)), #selector(goForwardInDocument(_:)):
             // As the page's D key: with nothing to compare, the page beeps.
             return loadState == .loaded
         default:

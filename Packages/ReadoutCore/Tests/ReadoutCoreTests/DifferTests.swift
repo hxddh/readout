@@ -356,7 +356,11 @@ import Testing
         _ = s.load(parse("a\n\nb\n\nc\n\nd\n\ne\n"))
         let p = s.update(parse("# New\n\n- x\n- y\n"))!
         #expect(p.reset && p.rewrite)
-        #expect(p.marks.isEmpty)
+        // All of it is new to the reader, and the baseline is what they read of it: nothing.
+        #expect(p.marks.count == 3 && p.marks.allSatisfy { $0.kind == .inserted } && p.deletions.isEmpty)
+        #expect(s.unreadCount == 3 && s.baseline.isEmpty)
+        s.markRead(slots: [s.blocks[0].slot], deletionIDs: [])
+        #expect(s.baseline.count == 1 && s.unreadCount == 2)
     }
 
     /// An agent truncates the file and writes it again; a read in between
@@ -415,7 +419,11 @@ import Testing
         let p = second.load(parse("# Totally different\n\nAlpha beta.\n\nGamma delta.\n\nEpsilon zeta.\n\nEta theta.\n"),
                             baseline: first.baseline)
         #expect(p.rewrite)
-        #expect(p.marks.isEmpty && second.unreadCount == 0)
+        #expect(second.unreadCount == second.blocks.count && p.deletions.isEmpty)
+        // Closed before it was read, and opened again: still new, and no second notice.
+        let third = DocumentSession()
+        let q = third.load(parse("# Totally different\n\nAlpha beta.\n\nGamma delta.\n\nEpsilon zeta.\n\nEta theta.\n"), baseline: second.baseline)
+        #expect(!q.rewrite && third.unreadCount == third.blocks.count)
     }
 
     @Test func checkboxTickedWhileClosedIsMarkedOnLoad() throws {

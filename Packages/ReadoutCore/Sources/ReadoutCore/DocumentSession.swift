@@ -222,13 +222,14 @@ public final class DocumentSession {
             if !d.rewrite {
                 applyMarks(d, shared: 0, old: OldVersion(count: 0, prefix: 0, tail: []), oldLength: persisted.count, oldKey: { persisted[$0] }, oldSlot: { _ in nil },
                            oldTasks: { persisted[$0].taskState }, oldTexts: { persisted[$0].wholeSource })
+            } else {
+                markRewritten(d, from: 0) { _ in false }
             }
             rebuildBaseline(keys)
         } else {
             setBaseline(keys)
             blockKeys = keys
         }
-        // Rewritten since it was last read: no marks, and the notice says why.
         return fullPayload(rewrite: rewrite)
     }
 
@@ -337,10 +338,13 @@ public final class DocumentSession {
         if d.rewrite {
             var newBlocks = doc.blocks
             for i in newBlocks.indices { newBlocks[i].slot = allocSlot() }
+            let old = blocks, was = unread
             blocks = newBlocks
             resetMarks()
-            setBaseline(newKeys)
-            blockKeys = newKeys
+            // What the reader had read of the start both versions share stays read.
+            for i in 0..<P where was[old[i].slot]?.kind == .inserted { unread[blocks[i].slot] = Unread(kind: .inserted) }
+            markRewritten(d, from: P) { was[old[P + $0].slot]?.kind == .inserted }
+            rebuildBaseline(newKeys)
             return fullPayload(rewrite: true)
         }
 
@@ -704,6 +708,17 @@ public final class DocumentSession {
                 }
                 deletions.append(.init(id: id, after: anchor, count: count, preview: preview))
             }
+        }
+    }
+
+    /// A rewritten document: every block is new but those kept as they were
+    /// read (`wasNew`: an old block, by its index in the diff, not read yet).
+    /// What the old version had besides is gone: the notice says so, not a
+    /// marker holding all of it. `from`: where the diff's blocks start.
+    private func markRewritten(_ d: DiffResult, from: Int, wasNew: (Int) -> Bool) {
+        for (n, c) in d.changes.enumerated() {
+            if case let .equal(o) = c, !wasNew(o) { continue }
+            unread[blocks[from + n].slot] = Unread(kind: .inserted)
         }
     }
 

@@ -417,6 +417,7 @@ enum ReaderStrings {
             "deletedOne": NSLocalizedString("1 block removed", comment: "Deletion marker tooltip"),
             "deletedMany": NSLocalizedString("%d blocks removed", comment: "Deletion marker tooltip; %d is a number"),
             "remoteError": NSLocalizedString("Could not load image: %@", comment: "Remote image download failure; %@ is the reason"),
+            "imageMissing": NSLocalizedString("Image not found: %@", comment: "In place of an image whose file does not exist; %@ is the file's name"),
             "railChange": NSLocalizedString("Unread change %d of %d: %@", comment: "Change-rail tick label; %d is position, %d is total, %@ is the kind"),
             "railAdded": NSLocalizedString("added", comment: "Change kind in rail label"),
             "railEdited": NSLocalizedString("edited", comment: "Change kind in rail label"),
