@@ -987,9 +987,12 @@ enum SmokeTest {
         capturingPrints = true
         printedBlocks = []
         defer { capturingPrints = false }
+        // No page ready (the spare one taken, as by a window opened just
+        // before): with one, the document can be in it as open returns.
+        _ = WebViewPool.shared.take()
         app?.open(url)
         guard let reader = app?.reader(for: url) else { return write(["opened": false], to: out, "early-print.json") }
-        // The read runs off the main thread: it cannot have finished yet.
+        // Its page still loads: the document cannot be in it yet.
         let loadedWhenAsked = reader.isLoaded
         reader.printDocument(nil)
         reader.printDocument(nil)   // asked twice while loading: printed once
