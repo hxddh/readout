@@ -152,6 +152,7 @@ export function rebaselineHeights() {
  * the end of the document stays at the end (and so keeps following).
  */
 export function keepPlace(change, { ratio = false, anchor = captureAnchor(), bottom = atBottom() } = {}) {
+  dropLeftLanding();
   change();
   holdPlace(anchor, bottom, ratio);
   repin();
@@ -236,14 +237,20 @@ let settleQueued = false;
  * top is kept, not a sum of the changes above it: near the end of the page
  * the page growing shorter has moved the scroll position already.
  */
-let landed = null;   // {el, top, y}: its top on screen, and where the page was left
+let landed = null;   // {el, top, y, until}: its top on screen, and where the page was left
 // The page at its end: a scroll position moved since a jump left it may be
 // the page growing shorter (a chunk near the end laid out), not the reader.
 export const atEnd = () => { const se = document.scrollingElement; return se.scrollTop >= se.scrollHeight - window.innerHeight - 1; };
 onKeptScroll(dy => { if (landed) landed.y += dy; });
 export function pinLanding(el) {
   landed = cv()
-    ? { el, top: el.getBoundingClientRect().top, y: document.scrollingElement.scrollTop } : null;
+    ? { el, top: el.getBoundingClientRect().top, y: document.scrollingElement.scrollTop, until: performance.now() + AIM_MS } : null;
+}
+
+/** The page has been scrolled from the landing (or it is gone): it is not kept any more. */
+export function dropLeftLanding() {
+  // (Near the end, soon after the jump: the page growing shorter moved it.)
+  if (landed && !(landed.el.isConnected && (Math.abs(document.scrollingElement.scrollTop - landed.y) <= 2 || (performance.now() < landed.until && atEnd())))) landed = null;
 }
 
 /**
@@ -252,7 +259,8 @@ export function pinLanding(el) {
  * place is measured again.
  */
 export function settleLanding() {
-  if (!landed || !landed.el.isConnected || Math.abs(document.scrollingElement.scrollTop - landed.y) > 2) return;
+  dropLeftLanding();
+  if (!landed) return;
   keepBy(landed.el.getBoundingClientRect().top - landed.top);
 }
 
@@ -317,10 +325,8 @@ export function aimAt(el, off, landed, room = 0, waited = false) {
  * screen.
  */
 function keptBlock(resized, chunks, firstChunks, above) {
-  if (landed) {
-    if (landed.el.isConnected && (Math.abs(document.scrollingElement.scrollTop - landed.y) <= 2 || atEnd())) return landed.el;
-    landed = null;
-  }
+  dropLeftLanding();
+  if (landed) return landed.el;
   const first = topBlock();
   if (!first) return null;
   const own = first.parentElement;

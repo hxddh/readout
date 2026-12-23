@@ -1,6 +1,6 @@
 // Applies RenderPatches from the native side while keeping the reader's place.
 import { firstTimings, heartbeat, doc, slots, heights, strings, post, inViewport, trace, onKeptScroll, focused, isChunk, firstItem, nextItem, lastItem, prevItem } from './core.js';
-import { captureAnchor, restoreAnchor, repin, holdLine, anchorMiss, atBottom, fitsOnScreen, resizeObserver, scrollToElement, baseline } from './anchor.js';
+import { captureAnchor, restoreAnchor, repin, dropLeftLanding, holdLine, anchorMiss, atBottom, fitsOnScreen, resizeObserver, scrollToElement, baseline } from './anchor.js';
 import { forceLayout, place as placeItem, placeLast, unplace, reestimate, clearChunks, touched, estimateOf, itemEstimate, flushStarts, flushed, noteNext, settleNext, noteLead, leadIns, prevBlock, roughRect, unstale, cvOn } from './chunks.js';
 import { renderMarks, forgetDiff, watching, forgetMarks } from './marks.js';
 import { scheduleRail } from './rail.js';
@@ -127,6 +127,7 @@ export function apply(p) {
   if (tail && Math.abs(document.scrollingElement.scrollTop - tail.y) > 2) tail = null;   // the reader scrolled away
   const place = held;
   held = null;
+  if (p.ops.length) dropLeftLanding();
   const anchor = isFirst ? null : place ? place.anchor : captureAnchor();
   // A place taken now at the top of the page.
   const fromTop = !place && (isFirst || document.scrollingElement.scrollTop <= 0);
