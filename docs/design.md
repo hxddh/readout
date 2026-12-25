@@ -76,7 +76,15 @@ Clicking the block's edit mark shows it under the block. Removed blocks show the
 
 ## Rendering
 
-The page is a single WKWebView served from a custom `readout://` scheme. KaTeX and Mermaid load only when a document needs them. A spare, fully initialised web view is kept warm so a new window renders immediately. The file is read and parsed while the window is made, and the page is given the document before the window shows (`MainHandoff`).
+The page is a single WKWebView served from a custom `readout://` scheme. KaTeX and Mermaid load only when a document needs them. The next window is made ahead (`WebViewPool`): a page loaded and warmed up once the last one has painted, then, when the reader's hands have been still a moment, the window around it (toolbar, outline, title bar). An open gives it its document (`ReaderWindowController.open`); asked for sooner, it takes the page alone, or makes both. The file is read and parsed while the window is made, and the page is given the document before the window shows (`MainHandoff`).
+
+### Diagrams
+
+Once a page with diagrams has painted, they are drawn ahead into the cache, the nearest to the reader first, one at a time while the page does not scroll (`drawAhead`, 24 at most); each is put in the page when it comes near. They are flat, as the page is: a fill and a hairline. A group's title stands at its top left over the lines that enter the group, which ran through it where Mermaid centres it.
+
+### Long code
+
+A listing of more than 40 lines shows its first 20 and a button for the rest (`foldLong`). Never a fence that may hold text (no language, `text`, `markdown`, `prompt`) or a drawing: those are read, not looked up. Never a block with an unread change, whose folded lines would count as read unseen; opened for one, it stays open. Any block past 3,000 lines shows 3,000 at most, for the page's sake. Copy, a selection that goes on past the fold, find and print use every line.
 
 ### Highlighting in the worker
 
@@ -113,6 +121,7 @@ What would paint code on screen before it is coloured waits for it instead, for 
 - **One tuned look.** No typography settings beyond the text size and the column's width (View ▸ Text Width).
 - **The column follows the window** (4.2): the window less a margin each side of 5% of it (28 px at least), up to 80 em of the body text with Standard (about 1430 px at Actual Size, reached at about 1600 px) and with no limit with Wide. 4.0's 42.5 em column and 4.1's 50 em one each stopped at a fixed width and left a wide window mostly margin; the documents agents write are full of tables, code and paths, which want the room.
 - **The text grows a little with the window:** the reader's size up to a 900 px window, 1.12 times it from 1332 px, smoothly between.
+- **The lines open up with it too:** 1.65 in a 900 px window to 1.76 from 1440 px (Latin text; CJK keeps 1.8). The column is wide by the owner's choice, and a longer line needs more air for the eye to find the next one.
 - **Wide code and tables use the room beside the column** once the column has stopped growing (Standard, in a window past about 1650 px): up to 96 em and never closer than 4 rem to the window's edge, and only when there are 2 rem at least to gain; code centred on the column, a table to the right only.
 - **It is CSS alone** (the root font size, `clamp()` on the window width), so it is decided before the first paint, in Quick Look too, and costs a resize nothing beyond the reflow itself. The place the reader left (the same block, the same share of it at the top) is kept across any number of resizes.
 - **Text size.** ⌘+ and ⌘− multiply the automatic size and ⌘0 returns to it. Code and tables scale with it, and diagrams' text follows ⌘+ and ⌘− (the reader's size, not the window's growth).
@@ -128,7 +137,9 @@ Show/Hide Sidebar against what the width calls for holds in that window (hidden 
 
 In a table's cell an identifier is kept on one line only while the cells kept so leave a column of sentences room (about 40 characters together): otherwise the longest of them wrap as any text. An identifier of more than 32 characters may break after its slashes there (a `<wbr>` the page adds in table cells only, as 3.9 did: a path kept whole squeezed the column of sentences beside it).
 
-Inline code sits in the sentence: 0.89 em, which puts SF Mono's x-height at about 0.9 of SF Pro's, on a faint tint of the text colour (a colour per theme), with padding that never changes the line height.
+Inline code sits in the sentence: 0.89 em, which puts SF Mono's x-height at about 0.9 of SF Pro's, on a faint tint of the text colour (a colour per theme), with padding that never changes the line height. Against punctuation (a comma after it, a bracket around it) that side keeps only a sliver of the padding: a quarter of the inline code in agents' documents stands before a comma or a full stop, and showed a loose gap there.
+
+A table row with more cells than the table has columns loses nothing (`TableRows`): GFM ends a cell at a `|` inside a code span too and leaves out what is past the last column. Such a row is read again with those bars as text, and what is still past the last column ends its last cell.
 
 A long path or identifier wraps as any text does and breaks anywhere only when it is wider than the column (`overflow-wrap`). ReadoutCore adds no break opportunities of its own in code or bare paths (only a long bare URL keeps 3.6's `<wbr>`).
 

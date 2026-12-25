@@ -84,7 +84,7 @@ function normalise(md) {
 }
 const nonBlank = ls => ls.filter(l => l.trim() !== '');
 
-const browser = await launchBrowser();
+const browser = await launchBrowser({ folds: false });
 const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
 const errors = [];
 collectPageErrors(page, errors);

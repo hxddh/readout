@@ -407,7 +407,7 @@ export function uncoloured(cb) {
   return cb.dataset.hl === 'pending' && !s.slow && !(s.part && !s.part.kept);
 }
 
-/** Printing is over, or a document is shown anew: code is folded, asked for and put in place by where the reader is again. */
+/** Printing is over: code is folded, asked for and put in place by where the reader is again. */
 export function printingOver() {
   everything = false;
   // Folded again, as they were: what they showed stays coloured.
@@ -427,7 +427,8 @@ export function printingOver() {
   for (const b of takeFresh(cb => { const r = cb.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })) askOnScreen(b);
 }
 const forPrint = new Set();   // blocks printing unfolded
-export const newDocument = printingOver;
+/** (Its own code is asked for by the patch that brings it: no layout is read here.) */
+export function newDocument() { everything = false; forPrint.clear(); }
 
 /** Highlights every code block not highlighted yet, wherever it is (printing). */
 export function highlightAll() {

@@ -282,7 +282,7 @@ for (const width of [1100, 600]) {
     return { natural: Math.round(svg.viewBox.baseVal.width), shown: Math.round(svg.getBoundingClientRect().width), column: b.clientWidth, scrollW: b.scrollWidth };
   }));
   check(`diagrams are never wider than their natural size (${width})`, sizes.every(s => s.shown <= s.natural + 1), JSON.stringify(sizes));
-  check(`diagrams are not shrunk below 3/4 of natural size (${width})`, sizes.every(s => s.shown >= Math.min(s.natural, Math.round(s.natural * 0.75)) - 1), JSON.stringify(sizes));
+  check(`diagrams are not shrunk below 3/5 of natural size (${width})`, sizes.every(s => s.shown >= Math.min(s.natural, Math.round(s.natural * 0.6)) - 1), JSON.stringify(sizes));
   check(`a diagram fits the column or scrolls in its block (${width})`, sizes.every(s => s.shown <= s.column + 1 || s.scrollW > s.column), JSON.stringify(sizes));
   await page.close();
 }

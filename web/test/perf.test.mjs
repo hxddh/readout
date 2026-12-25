@@ -17,7 +17,7 @@
 // tools/perf-budgets.json.
 //
 // Usage: node test/perf.test.mjs   (READOUT_WEB_BUILD: another build's Web, for an A/B)
-import { webkit } from 'playwright';
+import { launchBrowser } from './engine.mjs';
 import http from 'node:http';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
@@ -72,7 +72,8 @@ const edit = {
 };
 edit.marks = edit.ops.map(o => ({ slot: o.slot, kind: 'modified' }));
 
-const browser = await webkit.launch();
+// (Long code shown whole: what a reader who unfolds it pays, and what earlier versions are compared by.)
+const browser = await launchBrowser({ folds: false });
 const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
 const errors = [];
 collectPageErrors(page, errors);
