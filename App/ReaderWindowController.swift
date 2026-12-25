@@ -167,6 +167,7 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
     /// this one goes back to it.
     weak var opener: ReaderWindowController?
 
+    private static let splitName = "ReaderSplit"
     /// Made ahead, with no document yet: never shown, saved or restored (WebViewPool).
     private(set) var isSpare = false
 
@@ -196,6 +197,8 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
         isSpare = false
         begin(url, pendingAnchor: pendingAnchor, projectRoot: projectRoot, askedAt: Date())
         webView.navigationDelegate = self
+        // (Named only now: a spare window neither saves the outline's width nor keeps an old one.)
+        splitController.splitView.autosaveName = Self.splitName
         window?.isRestorable = true
         finish()
     }
@@ -267,8 +270,6 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
         // closed, and a new one starts from it. (As the frame autosave name,
         // only the first window could have it: the others never saved theirs.)
         window.setFrameUsingName(Self.frameName)
-        // (Named only now: a spare window neither saves the outline's width nor keeps an old one.)
-        splitController.splitView.autosaveName = "ReaderSplit"
         // Before the window shows: the page lays out once, at its width.
         fitSidebar()
     }
@@ -312,6 +313,7 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
 
         splitController.splitViewItems = [sidebarItem, contentItem]
         splitController.willToggleSidebar = { [weak self] show in self?.sidebarToggled(show: show) }
+        if !isSpare { splitController.splitView.autosaveName = Self.splitName }
         window?.contentViewController = splitController
         window?.setContentSize(NSSize(width: 1060, height: 820))
     }
