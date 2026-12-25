@@ -34,7 +34,7 @@ function check(name, cond, extra = '') {
   else { console.log(`FAIL: ${name} ${extra}`); failures++; }
 }
 
-const browser = await launchBrowser();
+const browser = await launchBrowser({ folds: false });
 const errors = [];
 
 async function open(width, dark = false) {
@@ -1504,17 +1504,27 @@ const v36 = patch([
   await page.close();
 }
 
-// T7. Inline code right before full-width punctuation keeps only a sliver
-//     of padding on that side (the punctuation brings its own space).
+// T7. Inline code against punctuation keeps only a sliver of padding on that
+//     side: before a comma, inside a bracket, before full-width punctuation.
 {
   page = await open(700);
   await page.evaluate(p => window.readout.apply(p), patch([
     ['paragraph', '<p>结果写入 <code id="p-a">results/2026-10/</code>。另见 <a href="#x"><code id="p-b">docs/</code></a>，以及 <code id="p-c">npm test</code> 和 <code id="p-d">make</code>.</p>', { cjk: true }],
+    ['paragraph', '<p>Run it (<code id="p-f">make</code>, or <code id="p-g">a</code>/<code id="p-h">b</code>) in <code id="p-i">src</code> now.</p>'],
     ['paragraph', '<p>路径 <code class="path-link" id="p-e" data-path="a.md">a.md</code>。</p>', { cjk: true }],
   ]));
+  // (An engine that cannot divide a length by a length keeps 1.65: reader.css.)
+  const CSS_MATH = await page.evaluate(() => CSS.supports('line-height', 'calc(1px / 1px)'));
   const pad = await page.evaluate(() => Object.fromEntries(['p-a', 'p-b', 'p-c', 'p-d', 'p-e'].map(id => { const e = document.getElementById(id), cs = getComputedStyle(e); return [id, Math.round(parseFloat(cs.paddingRight) / parseFloat(cs.fontSize) * 100) / 100]; })));
-  // 4.0 P4.2: the padding is 0.24em, a third of it before such punctuation.
-  check('code before full-width punctuation trims its right padding to 0.08em; elsewhere 0.24em; a path link keeps its outline even', pad['p-a'] === 0.08 && pad['p-b'] === 0.08 && pad['p-c'] === 0.24 && pad['p-d'] === 0.24 && pad['p-e'] === 0.24, JSON.stringify(pad));
+  check('code before punctuation trims its right padding to 0.06em; elsewhere 0.24em; a path link keeps its outline even', pad['p-a'] === 0.06 && pad['p-b'] === 0.06 && pad['p-c'] === 0.24 && pad['p-d'] === 0.06 && pad['p-e'] === 0.24, JSON.stringify(pad));
+  const sides = await page.evaluate(() => Object.fromEntries(['p-f', 'p-g', 'p-h', 'p-i'].map(id => { const cs = getComputedStyle(document.getElementById(id)), f = parseFloat(cs.fontSize); return [id, [cs.paddingLeft, cs.paddingRight].map(x => Math.round(parseFloat(x) / f * 100) / 100)]; })));
+  check('inside a bracket and beside a slash too, on that side only', JSON.stringify(sides) === JSON.stringify({ 'p-f': [0.06, 0.06], 'p-g': [0.24, 0.06], 'p-h': [0.06, 0.06], 'p-i': [0.24, 0.24] }), JSON.stringify(sides));
+  const lh = [];
+  for (const width of [900, 1440, 1800]) {
+    await page.setViewportSize({ width, height: 700 });
+    lh.push(await page.evaluate(() => { const cs = getComputedStyle(document.documentElement); return Math.round(parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) * 100) / 100; }));
+  }
+  check('lines open up as the window widens: 1.65 at 900 px, 1.76 from 1440', CSS_MATH ? JSON.stringify(lh) === '[1.65,1.76,1.76]' : JSON.stringify(lh) === '[1.65,1.65,1.65]', JSON.stringify(lh));
   await page.close();
 }
 

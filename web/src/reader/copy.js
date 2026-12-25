@@ -9,6 +9,7 @@
 // selection inside one code block, code span or formula copies just that code
 // or TeX, as it always did. Rich text (Notes, Pages, Mail, Slack, Notion) is
 // the selected HTML without the page's controls, panels and state.
+import { foldedCodeOf } from './code.js';
 import { doc, isChunk, itemOf, firstItem, lastItem, nextItem, prevItem, blockAfter } from './core.js';
 
 /** block element -> its Markdown source (patch.js sets it from `op.src`). */
@@ -58,6 +59,19 @@ function contentText(n) {
   if (!n.data.trim()) return false;
   const p = n.parentElement;
   return !!p && !p.closest(CHROME + ', .mermaid-src');
+}
+
+/** In `box`, a copy of range `r`'s content: code whose fold the range goes past has its folded lines too. */
+function withFolded(box, r) {
+  const copies = box.querySelectorAll('.cb-unfold');
+  if (!copies.length) return;
+  const root = r.commonAncestorContainer;
+  const folds = [...(root.querySelectorAll?.('.cb-unfold') ?? [])].filter(b => r.intersectsNode(b));
+  copies.forEach((copy, i) => {
+    const cb = folds[i]?.closest('.code-block'), pre = copy.previousElementSibling;
+    const whole = cb && foldedCodeOf(cb);
+    if (whole && pre?.matches('pre')) (pre.lastElementChild ?? pre).append(whole.slice(cb.querySelector('pre').textContent.length));
+  });
 }
 
 // ------------------------------------------------------------ Which blocks
@@ -226,6 +240,7 @@ function partial(r, b, alone) {
   if (within.nodeType !== Node.ELEMENT_NODE) within = within.parentElement;
   const box = document.createElement('div');
   box.appendChild(part.cloneContents());
+  withFolded(box, part);
   box.querySelectorAll(CHROME).forEach(e => e.remove());
   // A run of text in one paragraph, heading, item or cell: inline Markdown,
   // without the block's own marker when it is all that is copied.
@@ -517,6 +532,7 @@ function inl(n) {
 export function htmlOf(range) {
   const box = document.createElement('div');
   box.appendChild(range.cloneContents());
+  withFolded(box, range);
   let within = range.commonAncestorContainer;
   if (within.nodeType !== Node.ELEMENT_NODE) within = within.parentElement;
   const math = within && within.closest('.math, .math-block, .math-display');

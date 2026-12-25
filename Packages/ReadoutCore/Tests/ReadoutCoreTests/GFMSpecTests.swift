@@ -23,7 +23,9 @@ import Testing
     }()
 
     /// Deliberate differences from the reference renderer, with the reason.
-    static let deviations: [Int: String] = [:]
+    static let deviations: [Int: String] = [
+        204: "cells past the last column are kept, as the end of its last cell (TableRows), not left out",
+    ]
 
     static func render(_ markdown: String) -> String {
         MarkdownParser.parse(markdown).blocks.map(\.html).joined()

@@ -46,15 +46,20 @@ export const askedBlocks = () => asking;
 export function setupCode(cb, old) {
   // A block the reader unfolded stays unfolded when an agent edits it.
   if (old?.unfolded) cb.dataset.unfolded = '1';
-  const text = foldLong(cb, cb.querySelector('pre').textContent);
+  if (old?.open) cb.dataset.open = '1';
+  const whole = cb.querySelector('pre').textContent;
+  // (A very long block is told by what it may show.)
+  const most = head(whole, FOLD_MAX)?.shown ?? whole;
   // Box-drawing characters (a directory tree, a diagram): tighter lines, so
   // the vertical strokes join up.
-  if (/[─-╿]/.test(text)) cb.classList.add('cb-tree');
+  const tree = /[─-╿]/.test(most);
+  if (tree) cb.classList.add('cb-tree');
   // Prose in a fence (a prompt, a SKILL.md, notes) wraps at the column like
   // the text around it: a 400-column sentence read by scrolling sideways is
   // not code. Never a drawing, a listing, a log or a transcript.
-  const prose = isProseFence(cb.dataset.lang, text) && !cb.classList.contains('cb-tree');
+  const prose = !tree && isProseFence(cb.dataset.lang, most);
   cb.classList.toggle('cb-prose', prose);
+  const text = foldLong(cb, whole, tree || PROSE_LANGS.has((cb.dataset.lang || '').toLowerCase()));
   // Its longest line, in columns: reader.css widens a code block of its own
   // whose lines run past the column into the margins, when the window has room.
   if (cb.parentElement.classList.contains('k-code')) cb.parentElement.style.setProperty('--cb-cols', prose ? 0 : codeColumns(text));
@@ -68,58 +73,99 @@ export function setupCode(cb, old) {
   if (old) keepLines(cb, text, old);
 }
 
-// A block of more than FOLD_LINES lines (a whole log, a generated file)
-// shows its first FOLD_LINES, then a button that shows the rest: laid out,
-// highlighted and kept in memory, all its lines cost the page (a block of
-// 28,000 lines: well over a gigabyte, and a landing frame of seconds). Its
-// whole code is kept, for Copy and for find, which shows the rest when a
+// Long code is folded: a listing of more than FOLD_LINES lines shows its
+// first FOLD_SHOWN, then a button that shows the rest, so the document reads
+// on past it. Not a drawing, nor a fence that may hold text (no language,
+// text, markdown): those are read, not looked up. Not a block with an unread
+// change either: what is folded would count as read unseen.
+// Any block of more than FOLD_MAX lines (a whole log, a generated file)
+// shows FOLD_MAX at most: laid out, highlighted and kept in memory, all its
+// lines cost the page (a block of 28,000 lines: well over a gigabyte, and a
+// landing frame of seconds).
+// The whole code is kept, for Copy and for find, which shows the rest when a
 // match is in it (unfoldMatching).
-export const FOLD_LINES = 3000;
+const FOLD_LINES = globalThis.READOUT_FOLD_LINES ?? 40;   // (a test of long code's own changes it)
+const FOLD_SHOWN = 20, FOLD_MAX = 3000;
 const foldedCode = new WeakMap();   // folded block -> its whole code
+const short = new WeakSet();        // blocks folded to FOLD_SHOWN lines
 /** A block's whole code when it is folded (Copy copies all of it), else null. */
 export const foldedCodeOf = cb => foldedCode.get(cb) ?? null;
-function foldLong(cb, text) {
+let unread = new Set();   // slots with an unread change (setUnread)
+/** The patch about to be applied: the blocks it marks (their code is not folded). */
+export function setUnread(marks) { unread = new Set(marks.map(m => m.slot)); }
+/** The first `n` lines of `text` and how many follow; null: it has no more. */
+function head(text, n) {
+  let cut = -1;
+  while (n--) if ((cut = text.indexOf('\n', cut + 1)) < 0) return null;
+  const rest = text.slice(cut + 1).replace(/\n$/, '');
+  return rest ? { shown: text.slice(0, cut + 1), rest } : null;
+}
+function foldLong(cb, text, read) {
   // (Printing: every line, coloured.)
   if (cb.dataset.unfolded || everything) return text;
-  let cut = -1;
-  for (let n = 0; n < FOLD_LINES; n++) if ((cut = text.indexOf('\n', cut + 1)) < 0) return text;
-  const rest = text.slice(cut + 1).replace(/\n$/, '');
-  if (!rest) return text;
-  const more = rest.split('\n').length;
-  const shown = text.slice(0, cut + 1);
+  let part = head(text, FOLD_MAX);
+  short.delete(cb);
+  if (!read && !cb.dataset.open && (part || head(text, FOLD_LINES))) {
+    // (Open for its unread change: it stays open once that is read.)
+    if (unread.has(+cb.closest('.blk')?.dataset.slot)) cb.dataset.open = '1';
+    else { part = head(text, FOLD_SHOWN); short.add(cb); }
+  }
+  if (!part) return text;
   foldedCode.set(cb, text);
   const pre = cb.querySelector('pre');
-  (pre.firstElementChild || pre).textContent = shown;
+  (pre.firstElementChild || pre).textContent = part.shown;
+  addFold(cb, part.rest.split('\n').length);
+  return part.shown;
+}
+function addFold(cb, more) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'cb-unfold';
   btn.textContent = (strings.unfold || 'Show %d more lines').replace('%d', more.toLocaleString());
   btn.addEventListener('click', ev => { ev.stopPropagation(); unfold(cb); });
-  pre.after(btn);
+  cb.querySelector('pre').after(btn);
   cb.dataset.folded = String(more);
-  return shown;
 }
-/** A folded block shows all its lines (its button, or find): plain, then highlighted as a block just made. */
-export function unfold(cb, { ask: now = true } = {}) {
+/**
+ * A folded block is set up again showing all its lines (`as` unfolded), or
+ * FOLD_MAX at most (`as` open): those it showed stay coloured, the rest are
+ * plain until its HTML arrives (takeFresh has it now).
+ */
+function open(cb, as) {
   const text = foldedCode.get(cb);
   if (text == null || !cb.isConnected) return false;
+  const s = state.get(cb), pre = cb.querySelector('pre');
+  const old = cb.dataset.hl === 'done' && s?.code ? { lang: cb.dataset.lang, code: s.code, pre, done: Infinity } : null;
   foldedCode.delete(cb);
   delete cb.dataset.folded;
-  cb.dataset.unfolded = '1';
+  cb.dataset[as] = '1';
   cb.querySelector('.cb-unfold')?.remove();
   forgetCode(cb);
   state.delete(cb);
-  const old = cb.querySelector('pre');
-  const pre = old.cloneNode(false), code = (old.firstElementChild || old).cloneNode(false);
+  const all = pre.cloneNode(false), code = (pre.firstElementChild || pre).cloneNode(false);
   code.textContent = text;
-  if (code !== pre) pre.append(code);
-  old.replaceWith(pre);
-  setupCode(cb);
+  if (pre.firstElementChild) all.append(code); else all.textContent = text;
+  pre.replaceWith(all);
+  setupCode(cb, old);
+  return true;
+}
+/** The reader shows a folded block whole (its button), or find or a restored place does. */
+export function unfold(cb) {
+  if (!open(cb, 'unfolded')) return false;
   // Asked for now when the reader showed it; for find, as any block is when
   // the landing comes near it (a hold waits for the lines it lands on).
-  const near = takeFresh(() => now);
-  for (const b of near) askOnScreen(b);
+  for (const b of takeFresh(() => true)) askOnScreen(b);
   return true;
+}
+/**
+ * Block element `el` has an unread change but was not filled again for it (a
+ * comparison with the last commit): its short folds open. In a patch, before
+ * takeFresh. Whether any did.
+ */
+export function openForChange(el) {
+  let any = false;
+  for (const cb of el.querySelectorAll('.code-block[data-folded]')) if (short.has(cb) && open(cb, 'open')) any = true;
+  return any;
 }
 /** Find: the folded blocks whose whole code `matches`, shown whole first. */
 export function unfoldMatching(matches) {
@@ -143,14 +189,14 @@ const leftIn = new Map();       // block element filled again -> its code blocks
 export function keepColours(el) {
   const old = [...el.querySelectorAll('.code-block')].map(x => {
     const s = state.get(x), pre = x.querySelector('pre'), v = s?.part, code = s?.code;
-    const unfolded = !!x.dataset.unfolded;
+    const unfolded = !!x.dataset.unfolded, open = !!x.dataset.open;
     if (x.dataset.hl === 'done' && code != null) {
       const key = `${x.dataset.lang}\0${code}`;
       leaving.set(key, pre);
-      return { lang: x.dataset.lang, code, pre, done: Infinity, key, unfolded };
+      return { lang: x.dataset.lang, code, pre, done: Infinity, key, unfolded, open };
     }
-    if (v && !v.kept) return { lang: x.dataset.lang, lines: v.lines, pre, done: v.done, unfolded };
-    return unfolded ? { unfolded } : null;
+    if (v && !v.kept) return { lang: x.dataset.lang, lines: v.lines, pre, done: v.done, unfolded, open };
+    return unfolded || open ? { unfolded, open } : null;
   });
   if (old.some(Boolean)) leftIn.set(el, old);
 }
@@ -362,14 +408,32 @@ export function uncoloured(cb) {
 }
 
 /** Printing is over, or a document is shown anew: code is folded, asked for and put in place by where the reader is again. */
-export function printingOver() { everything = false; }
+export function printingOver() {
+  everything = false;
+  // Folded again, as they were: what they showed stays coloured.
+  for (const cb of forPrint) {
+    if (!cb.isConnected || !cb.dataset.unfolded) continue;
+    delete cb.dataset.unfolded;
+    const pre = cb.querySelector('pre'), text = pre.textContent, s = blockState(cb);
+    const done = cb.dataset.hl === 'done' ? { lang: cb.dataset.lang, code: s.code, pre, done: Infinity } : null;
+    forgetCode(cb);
+    state.delete(cb);
+    const plain = document.createElement('pre');
+    plain.appendChild(document.createElement('code')).textContent = text;
+    pre.replaceWith(plain);
+    setupCode(cb, done);
+  }
+  forPrint.clear();
+  for (const b of takeFresh(cb => { const r = cb.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })) askOnScreen(b);
+}
+const forPrint = new Set();   // blocks printing unfolded
 export const newDocument = printingOver;
 
 /** Highlights every code block not highlighted yet, wherever it is (printing). */
 export function highlightAll() {
   everything = true;
   // Printed whole: a folded block shows all its lines first.
-  for (const cb of [...doc.querySelectorAll('.code-block[data-folded]')]) unfold(cb);
+  for (const cb of [...doc.querySelectorAll('.code-block[data-folded]')]) if (unfold(cb)) forPrint.add(cb);
   for (const cb of [...keeping]) put(cb);
   for (const cb of doc.querySelectorAll('.code-block[data-hl="pending"]')) ask(cb, NEAR, 0, 0);
 }

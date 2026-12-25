@@ -9,7 +9,7 @@ import { jump, markAllRead, toggleDiff, toggleDiffInView, closePopups, noteLandi
 import { chunksHeld } from './reader/chunks.js';
 import { scheduleRail } from './reader/rail.js';
 import { relabelButtons, setCodeWrap, measureTables, lazyHeld } from './reader/enhance.js';
-import { highlightAll, printingOver } from './reader/code.js';
+import { highlightAll, printingOver, unfold } from './reader/code.js';
 import { rerenderMermaid, renderAllMermaid, setPrintDiagrams, diagramWork } from './reader/mermaid.js';
 import { remoteReady, remoteFailed, remoteKnown, staticRemoteImages } from './reader/remote.js';
 import { reportActiveHeading, pinActiveHeading } from './reader/heading.js';
@@ -355,6 +355,9 @@ function scrollToAnchor(a) {
   // A jump to the block's place (aimAt: in a chunk not laid out yet, it is
   // aimed at again once the chunk is); a block gone, its neighbours'.
   const el = slots.get(a.slot);
+  // Left past what a folded code block shows (the reader had unfolded it): shown whole again.
+  const fold = el?.querySelector(':scope > .code-block[data-folded]');
+  if (fold && a.offset > el.getBoundingClientRect().height) unfold(fold);
   if (el) aimAt(el, () => anchorMiss(a, new Set()), () => pinLanding(el));
   else restoreAnchor(a, new Set());
   // The place is right now, with every block at its height now: a change
@@ -467,7 +470,7 @@ async function preparePrint() {
   // The app prints right away; should printing not begin, the diagrams go
   // back to the page's theme.
   clearTimeout(printFallback);
-  printFallback = setTimeout(() => { setPrintDiagrams(false); printingOver(); }, 5000);
+  printFallback = setTimeout(() => { setPrintDiagrams(false); keepPlace(printingOver); }, 5000);
   return true;
 }
 let printFallback = null;

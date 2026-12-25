@@ -367,7 +367,9 @@ struct HTMLRenderer {
             out += "<th\(cellAttrs(c, i))>\(inline(c))</th>"
         }
         out += "</tr></thead><tbody>"
-        for row in t.body.rows {
+        let whole = TableRows.whole(of: t, sourceLines: sourceLines)
+        for (r, row) in t.body.rows.enumerated() {
+            let row = whole[r] ?? row
             out += "<tr>"
             for (i, c) in row.cells.enumerated() where c.colspan > 0 && c.rowspan > 0 {
                 out += "<td\(cellAttrs(c, i))>\(inline(c))</td>"

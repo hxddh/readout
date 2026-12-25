@@ -5,7 +5,7 @@ import { forceLayout, place as placeItem, placeLast, unplace, reestimate, clearC
 import { renderMarks, forgetDiff, watching, forgetMarks } from './marks.js';
 import { scheduleRail } from './rail.js';
 import { enhance, renderLazy, forgetBlock } from './enhance.js';
-import { askOnScreen } from './code.js';
+import { askOnScreen, setUnread, openForChange } from './code.js';
 import { afterShown } from './holds.js';
 import { sources, tight, setLinks } from './copy.js';
 import { reportActiveHeading, headingsChanged } from './heading.js';
@@ -56,7 +56,10 @@ function makeBlock(op) {
 }
 
 /** What a chunk not laid out yet counts for the block: its height estimated from its HTML. */
-const estimateOp = op => estimateHeight(op.kind, op.html);
+function estimateOp(op, el) {
+  const pre = op.kind === 'code' && el.querySelector(':scope > .code-block[data-folded] > pre');
+  return pre ? 80 + pre.textContent.split('\n').length * 20 : estimateHeight(op.kind, op.html);
+}
 
 function fillBlock(el, op) {
   // A flash running stays (apply restarts it under its other name), and a
@@ -65,14 +68,14 @@ function fillBlock(el, op) {
   el.className = `blk k-${op.kind}${op.cjk ? ' cjk' : ''}`;   // drops marks and wd-has; renderMarks restores them
   if (flash.length) el.classList.add(...flash);
   if (op.anchor) el.dataset.anchor = op.anchor; else delete el.dataset.anchor;
-  // A block in the document: its chunk's estimate follows the new content.
-  if (isChunk(el.parentElement)) reestimate(el, estimateOp(op));
   forgetBlock(el);
   const disclosures = keepDisclosures(el);
   el.innerHTML = op.html;
   if (op.src != null) sources.set(el, op.src); else sources.delete(el);
   if (op.tight) tight.add(el); else tight.delete(el);
   enhance(el);
+  // A block in the document: its chunk's estimate follows the new content.
+  if (isChunk(el.parentElement)) reestimate(el, estimateOp(op, el));
   titleLinks(el);
   pathLinks(el);
   disclosures();
@@ -145,7 +148,15 @@ export function apply(p) {
   // wide code stay as they are in the blocks filled again.
   if (anchor && !place && !follow && !p.reset && p.ops.some(op => op.op === 'replace' && op.html != null && op.slot === anchor.slot)) holdLine(anchor);
   const readAgain = p.reset ? () => {} : keepReading(p.ops);
+  setUnread(p.marks || []);
   const { changed, rerendered, inserted, maybeVisible, headingsTouched } = applyOps(p, p.reset && fromTop);
+  // Marked with no change of its own (a comparison with the last commit): its code opens too.
+  for (const { slot } of p.marks || []) {
+    const el = slots.get(slot);
+    if (!el || !openForChange(el)) continue;
+    if (isChunk(el.parentElement)) reestimate(el, el.classList.contains('k-code') ? 40 + el.textContent.split('\n').length * 20 : itemEstimate(el));
+    rerendered.push(el);
+  }
   if (p.reset) forgetPlaces();
 
   const t1 = performance.now();
@@ -333,13 +344,13 @@ function applyOps(p, showsTop) {
       const el = makeBlock(op);
       if (above < reach) {
         for (const cb of el.querySelectorAll('.code-block')) askOnScreen(cb, Math.ceil((reach - above) / 18));
-        above += estimateOp(op);
+        above += estimateOp(op, el);
       }
       const after = op.after ? slots.get(op.after) : null;
       if (!p.reset) noteNext(after ? nextItem(after) : op.after ? null : firstItem());
-      if (after) placeItem(el, after, estimateOp(op));
-      else if (op.after) placeLast(el, estimateOp(op));
-      else placeItem(el, null, estimateOp(op));
+      if (after) placeItem(el, after, estimateOp(op, el));
+      else if (op.after) placeLast(el, estimateOp(op, el));
+      else placeItem(el, null, estimateOp(op, el));
       slots.set(op.slot, el);
       if (!p.reset) { noteLead(el); noteLead(prevBlock(el)); }
       else if (op.kind === 'paragraph' && op.html.startsWith('<p class="lead"')) noteLead(el);   // a lead-in: leadIns(true)
