@@ -959,9 +959,10 @@ details ul, details ol { padding-left: 1.5em; }
 
 /* A folded code block's button (code.js: foldLong): the rest of its lines, a click away. */
 .cb-unfold {
-  display: block; width: 100%; margin: 0; padding: 0.5em 1em;
-  border: 0; border-top: 1px solid var(--rule, rgb(0 0 0 / 8%)); background: var(--cb-bg);
-  color: var(--accent, var(--text-2)); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer;
+  display: block; width: 100%; margin: 0; padding: 0.55em 16px;
+  border: 0; border-top: 1px solid var(--rule, rgb(0 0 0 / 8%)); border-radius: 0 0 8px 8px; background: none;
+  color: var(--text-2); font: var(--fs-sm)/1.5 var(--font); text-align: left; cursor: pointer;
 }
-.cb-unfold:hover { text-decoration: underline; }
+.cb-unfold:hover { color: var(--text); }
+.cb-unfold:focus-visible { outline-offset: -2px; }
 @media print { .cb-unfold { display: none; } }
