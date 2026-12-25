@@ -105,7 +105,7 @@ function foldLong(cb, text, read) {
   if (cb.dataset.unfolded || everything) return text;
   let part = head(text, FOLD_MAX);
   short.delete(cb);
-  if (!read && !cb.dataset.open && (part || head(text, FOLD_LINES))) {
+  if (!read && !cb.dataset.open && head(text, FOLD_LINES)) {
     // (Open for its unread change: it stays open once that is read.)
     if (unread.has(+cb.closest('.blk')?.dataset.slot)) cb.dataset.open = '1';
     else { part = head(text, FOLD_SHOWN); short.add(cb); }
