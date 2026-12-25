@@ -9,12 +9,14 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "7.1.0"
+    MARKETING_VERSION: "8.0.0"
     CURRENT_PROJECT_VERSION: "1"
     # Swift 6: data races are compile errors in the app and the Quick Look
     # extension, as in ReadoutCore.
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "26.0"
+    # Apple silicon only from 8.0 (7.0.0 is the last universal app).
+    ARCHS: arm64
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
     DEVELOPMENT_TEAM: ""
