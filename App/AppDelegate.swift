@@ -39,9 +39,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // not stored): a read-only reader takes no typing.
         UserDefaults.standard.register(defaults: ["NSDisabledDictationMenuItem": true, "NSDisabledCharacterPaletteMenuItem": true])
         NSApp.mainMenu = MainMenu.build(appDelegate: self)
-        // The first page starts now, with WebKit's process beside the rest of
-        // the launch, so the first window has its document sooner.
-        WebViewPool.shared.prewarm()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
