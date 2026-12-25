@@ -150,11 +150,12 @@ function open(cb, as) {
   return true;
 }
 /** The reader shows a folded block whole (its button), or find or a restored place does. */
-export function unfold(cb) {
+export function unfold(cb, { ask: now = true } = {}) {
   if (!open(cb, 'unfolded')) return false;
-  // Asked for now when the reader showed it; for find, as any block is when
-  // the landing comes near it (a hold waits for the lines it lands on).
-  for (const b of takeFresh(() => true)) askOnScreen(b);
+  // Asked for now when the reader showed it. For find, only as its landing
+  // asks, for the lines up to its match: asked for as on screen first, a few
+  // lines come, the landing goes on, and the rest then replaces its match's text.
+  for (const b of takeFresh(() => now)) askOnScreen(b);
   return true;
 }
 /**
@@ -172,7 +173,7 @@ export function unfoldMatching(matches) {
   let n = 0;
   for (const cb of doc.querySelectorAll('.code-block[data-folded]')) {
     const text = foldedCode.get(cb);
-    if (text != null && matches(text) && unfold(cb)) n++;
+    if (text != null && matches(text) && unfold(cb, { ask: false })) n++;
   }
   return n;
 }
