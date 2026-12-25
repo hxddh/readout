@@ -6,7 +6,7 @@
    "kind": "heading",
    "top": 12,
    "h": 59,
-   "style": "9b1c1142",
+   "style": "fd5f9d4d",
    "content": "da3d45d6",
    "text": "rou3"
   },
@@ -15,7 +15,7 @@
    "kind": "paragraph",
    "top": 71,
    "h": 96,
-   "style": "e87e6949",
+   "style": "29efdc85",
    "content": "3dd67512",
    "text": "Lightweight, high-performance HTTP router for JS"
   },
@@ -24,7 +24,7 @@
    "kind": "paragraph",
    "top": 166,
    "h": 122,
-   "style": "d48207c9",
+   "style": "1d19f4af",
    "content": "5292fb4b",
    "text": "Layout: src/operations/ (add, find, find-all, re"
   },
@@ -33,7 +33,7 @@
    "kind": "alert",
    "top": 288,
    "h": 119,
-   "style": "930a9966",
+   "style": "cecd2829",
    "content": "21245dbf",
    "text": "ImportantKeep AGENTS.md and .agents/*.md updated"
   },
@@ -42,7 +42,7 @@
    "kind": "heading",
    "top": 407,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "8fcacbf2",
    "text": "Docs"
   },
@@ -51,7 +51,7 @@
    "kind": "paragraph",
    "top": 472,
    "h": 32,
-   "style": "47358957",
+   "style": "52540cc2",
    "content": "2b21c915",
    "text": "Read the relevant doc before changing that area:"
   },
@@ -60,7 +60,7 @@
    "kind": "listItem",
    "top": 505,
    "h": 54,
-   "style": "b039d51e",
+   "style": "7a8cdcbe",
    "content": "3956feef",
    "text": ".agents/matching.md: tree, lookup, same-node sib"
   },
@@ -69,7 +69,7 @@
    "kind": "listItem",
    "top": 559,
    "h": 54,
-   "style": "7f42c9a8",
+   "style": "952b825b",
    "content": "0f39a3ab",
    "text": ".agents/syntax.md: pattern pipeline, escapes, {}"
   },
@@ -78,7 +78,7 @@
    "kind": "listItem",
    "top": 613,
    "h": 28,
-   "style": "de7f3f0b",
+   "style": "d60402f4",
    "content": "7faca03e",
    "text": ".agents/compiler.md: compileRouter / compileRout"
   },
@@ -87,7 +87,7 @@
    "kind": "listItem",
    "top": 642,
    "h": 28,
-   "style": "3c38dd6f",
+   "style": "f559ab7d",
    "content": "51b3b9cd",
    "text": ".agents/regexp.md: routeToRegExp (regex ≡ router"
   },
@@ -96,7 +96,7 @@
    "kind": "listItem",
    "top": 670,
    "h": 54,
-   "style": "27b28c41",
+   "style": "3c984438",
    "content": "757fcb86",
    "text": ".agents/overlap.md: routesOverlap / compareRoute"
   },
@@ -105,7 +105,7 @@
    "kind": "listItem",
    "top": 724,
    "h": 71,
-   "style": "05996c59",
+   "style": "0933ca01",
    "content": "e3015c74",
    "text": ".agents/testing.md: suites, fixture conventions,"
   },
@@ -114,7 +114,7 @@
    "kind": "heading",
    "top": 795,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "a4e2c80f",
    "text": "Core invariants"
   },
@@ -123,7 +123,7 @@
    "kind": "listItem",
    "top": 860,
    "h": 54,
-   "style": "6f21c1aa",
+   "style": "bd146d6e",
    "content": "a2bf1df9",
    "text": "Interpreter (findRoute / findAllRoutes) and comp"
   },
@@ -132,7 +132,7 @@
    "kind": "listItem",
    "top": 915,
    "h": 106,
-   "style": "598318e4",
+   "style": "697fab22",
    "content": "1779dbf1",
    "text": "findAllRoutes order (least → most specific) is a"
   },
@@ -141,7 +141,7 @@
    "kind": "listItem",
    "top": 1021,
    "h": 106,
-   "style": "24cb7d68",
+   "style": "a04f02c8",
    "content": "058bf019",
    "text": "routeToRegExp(p) matches exactly the paths findR"
   },
@@ -150,7 +150,7 @@
    "kind": "listItem",
    "top": 1127,
    "h": 80,
-   "style": "df81d93c",
+   "style": "9ad517f7",
    "content": "8f496b37",
    "text": "routeToRegExp output must not backtrack polynomi"
   },
@@ -159,7 +159,7 @@
    "kind": "listItem",
    "top": 1208,
    "h": 80,
-   "style": "d8449297",
+   "style": "78210274",
    "content": "c0f511ee",
    "text": "Never write a second pattern parser: derived API"
   },
@@ -168,7 +168,7 @@
    "kind": "listItem",
    "top": 1288,
    "h": 80,
-   "style": "abebbb2c",
+   "style": "86b171f2",
    "content": "7e199e00",
    "text": "Lookup ignores at most one trailing slash; middl"
   },
@@ -177,7 +177,7 @@
    "kind": "listItem",
    "top": 1368,
    "h": 106,
-   "style": "a06b28e5",
+   "style": "b917ff13",
    "content": "bdfa1e02",
    "text": "* is URLPattern's greedy catch-all ((.*), also i"
   },
@@ -186,7 +186,7 @@
    "kind": "listItem",
    "top": 1474,
    "h": 80,
-   "style": "a4ffcc76",
+   "style": "ec3c6d50",
    "content": "c8714f4b",
    "text": "Literal pattern text is percent-encoded once, at"
   },
@@ -195,7 +195,7 @@
    "kind": "listItem",
    "top": 1555,
    "h": 80,
-   "style": "ffd61b2e",
+   "style": "3e18bab9",
    "content": "cbbfaf7d",
    "text": ". / .. pattern segments (%2e too) are resolved a"
   },
@@ -204,7 +204,7 @@
    "kind": "listItem",
    "top": 1635,
    "h": 80,
-   "style": "c4bf2dd3",
+   "style": "81d673ac",
    "content": "208ff368",
    "text": "A :name never captures \"\", and no segment a :nam"
   },
@@ -213,7 +213,7 @@
    "kind": "listItem",
    "top": 1715,
    "h": 106,
-   "style": "0f32f6f6",
+   "style": "9ac2f3bd",
    "content": "9d9616ec",
    "text": "Unnamed captures (*, a bare **, unnamed groups) "
   },
@@ -222,7 +222,7 @@
    "kind": "listItem",
    "top": 1822,
    "h": 80,
-   "style": "fa2f30f2",
+   "style": "031de70f",
    "content": "e246d9f0",
    "text": "Matching a dynamic segment is linear in its leng"
   },
@@ -231,7 +231,7 @@
    "kind": "listItem",
    "top": 1902,
    "h": 54,
-   "style": "8b3f7513",
+   "style": "5770a6b7",
    "content": "4fd18380",
    "text": "Optional features (overlap, regexp, routeNodeKey"
   },
@@ -240,7 +240,7 @@
    "kind": "listItem",
    "top": 1956,
    "h": 28,
-   "style": "f0cd4169",
+   "style": "3d88b372",
    "content": "dbda69e3",
    "text": "addRoute preprocessing helpers bail early when t"
   },
@@ -249,7 +249,7 @@
    "kind": "listItem",
    "top": 1984,
    "h": 71,
-   "style": "6e1fb0c2",
+   "style": "bd81171e",
    "content": "c77eec9e",
    "text": "Every thrown error starts with rou3:; pattern er"
   },
@@ -258,7 +258,7 @@
    "kind": "heading",
    "top": 2055,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "3fceefb0",
    "text": "Code conventions"
   },
@@ -267,7 +267,7 @@
    "kind": "listItem",
    "top": 2121,
    "h": 54,
-   "style": "8ee01f28",
+   "style": "41542066",
    "content": "328ff86a",
    "text": "Performance-first: charCodeAt() over .startsWith"
   },
@@ -276,7 +276,7 @@
    "kind": "listItem",
    "top": 2175,
    "h": 28,
-   "style": "6cd6e2f4",
+   "style": "814382c3",
    "content": "5f6b07d1",
    "text": "Hot-path var names: m (method), p (path), s (seg"
   },
@@ -285,7 +285,7 @@
    "kind": "listItem",
    "top": 2203,
    "h": 28,
-   "style": "f4fb7dda",
+   "style": "16243575",
    "content": "e4f719cd",
    "text": "Internal files are prefixed _; internal helpers "
   },
@@ -294,7 +294,7 @@
    "kind": "listItem",
    "top": 2231,
    "h": 132,
-   "style": "0aa7f3f1",
+   "style": "1171e55f",
    "content": "ad8228f8",
    "text": "Split modules by concept and consumer, not line "
   },
@@ -303,7 +303,7 @@
    "kind": "listItem",
    "top": 2364,
    "h": 54,
-   "style": "5983a97b",
+   "style": "9cb26672",
    "content": "857b82a2",
    "text": "ESM only, explicit .ts import extensions, with {"
   },
@@ -312,7 +312,7 @@
    "kind": "listItem",
    "top": 2418,
    "h": 45,
-   "style": "0dd383b8",
+   "style": "8b6b4eaf",
    "content": "081efd8b",
    "text": "Multi-arg functions take an options object as th"
   },
@@ -321,7 +321,7 @@
    "kind": "heading",
    "top": 2463,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "634790b4",
    "text": "Bug fix workflow (regression-first)"
   },
@@ -330,7 +330,7 @@
    "kind": "listItem",
    "top": 2528,
    "h": 28,
-   "style": "4778be7d",
+   "style": "6ee21114",
    "content": "c1caf625",
    "text": "Write the regression test reproducing the bug."
   },
@@ -339,7 +339,7 @@
    "kind": "listItem",
    "top": 2556,
    "h": 28,
-   "style": "5fba346c",
+   "style": "a8250ab7",
    "content": "756d2be8",
    "text": "Run it and confirm it fails (never skip)."
   },
@@ -348,7 +348,7 @@
    "kind": "listItem",
    "top": 2585,
    "h": 28,
-   "style": "f7883eab",
+   "style": "52e5dd50",
    "content": "e1d7b70a",
    "text": "Make the minimal fix."
   },
@@ -357,7 +357,7 @@
    "kind": "listItem",
    "top": 2613,
    "h": 45,
-   "style": "9b04b924",
+   "style": "1ca5888f",
    "content": "27c7218b",
    "text": "Confirm the test passes, then run the broader su"
   },
@@ -366,7 +366,7 @@
    "kind": "heading",
    "top": 2658,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "b6b5540b",
    "text": "Git"
   },
@@ -375,7 +375,7 @@
    "kind": "listItem",
    "top": 2723,
    "h": 54,
-   "style": "70eaa7e9",
+   "style": "275695ff",
    "content": "1bb9a7f3",
    "text": "Semantic, lower-case commits with scope (fix(com"
   },
@@ -384,7 +384,7 @@
    "kind": "listItem",
    "top": 2777,
    "h": 45,
-   "style": "742a6fc5",
+   "style": "3f1f2a1f",
    "content": "d97e8550",
    "text": "If not on main, git push after committing. Use g"
   }
