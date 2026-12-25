@@ -50,9 +50,6 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
             let made = ReaderWindowController(sparePage: page)
             page.navigationDelegate = self   // until it has a document
             self.window = made
-            // Painted once, unseen: what a page's first paint sets up (its link to
-            // WebKit's GPU process, its fonts there) is not left to the open.
-            page.takeSnapshot(with: nil) { _, _ in }
         }
     }
 
