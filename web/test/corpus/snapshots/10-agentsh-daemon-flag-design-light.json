@@ -1,12 +1,12 @@
 {
- "height": 2961,
+ "height": 2969,
  "blocks": [
   {
    "slot": 1,
    "kind": "heading",
    "top": 12,
    "h": 97,
-   "style": "42d1cb54",
+   "style": "6b6c3155",
    "content": "4c6dfb02",
    "text": "Daemon install: generated units invoke a nonexis"
   },
@@ -15,7 +15,7 @@
    "kind": "paragraph",
    "top": 109,
    "h": 96,
-   "style": "54c513ba",
+   "style": "5ba93d9f",
    "content": "50cdb277",
    "text": "Issue: #437Also tracked as: audit finding H20 (A"
   },
@@ -24,7 +24,7 @@
    "kind": "heading",
    "top": 204,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "448c5c7c",
    "text": "Problem"
   },
@@ -33,7 +33,7 @@
    "kind": "paragraph",
    "top": 269,
    "h": 32,
-   "style": "dcd3e9ed",
+   "style": "546a8cb4",
    "content": "7e0f82cc",
    "text": "agentsh daemon install writes a service unit tha"
   },
@@ -42,7 +42,7 @@
    "kind": "listItem",
    "top": 302,
    "h": 28,
-   "style": "f0da9408",
+   "style": "e4d8c33f",
    "content": "376bc97f",
    "text": "internal/cli/daemon.go:208 — ExecStart=%s server"
   },
@@ -51,7 +51,7 @@
    "kind": "listItem",
    "top": 330,
    "h": 45,
-   "style": "7dc0e7b3",
+   "style": "c5135a7e",
    "content": "6cc63e6e",
    "text": "internal/cli/daemon.go:362 — <string>--daemon</s"
   },
@@ -60,7 +60,7 @@
    "kind": "paragraph",
    "top": 375,
    "h": 70,
-   "style": "9de51180",
+   "style": "0ce466f7",
    "content": "928b9bfd",
    "text": "internal/cli/server.go registers only --config, "
   },
@@ -69,7 +69,7 @@
    "kind": "code",
    "top": 445,
    "h": 82,
-   "style": "33f9c61c",
+   "style": "648ba069",
    "content": "a9ee6a34",
    "text": "$ agentsh server --daemon unknown flag: --daemon"
   },
@@ -78,7 +78,7 @@
    "kind": "paragraph",
    "top": 526,
    "h": 96,
-   "style": "a4384433",
+   "style": "2be6ceda",
    "content": "1654d2a8",
    "text": "Both service managers then restart it forever — "
   },
@@ -87,7 +87,7 @@
    "kind": "paragraph",
    "top": 622,
    "h": 44,
-   "style": "dff538f8",
+   "style": "a83306fd",
    "content": "e76f0ca2",
    "text": "agentsh daemon install is broken end-to-end on b"
   },
@@ -96,7 +96,7 @@
    "kind": "heading",
    "top": 666,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "d5a0afe7",
    "text": "Constraint that shapes the fix"
   },
@@ -105,7 +105,7 @@
    "kind": "paragraph",
    "top": 731,
    "h": 122,
-   "style": "7e97be57",
+   "style": "62212e4d",
    "content": "82bf89d8",
    "text": "Correcting the templates does not repair an exis"
   },
@@ -114,7 +114,7 @@
    "kind": "paragraph",
    "top": 852,
    "h": 70,
-   "style": "a7b0ea04",
+   "style": "b270b17d",
    "content": "63410096",
    "text": "The fix therefore has to work from both directio"
   },
@@ -123,7 +123,7 @@
    "kind": "heading",
    "top": 922,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "e88d02ef",
    "text": "Design"
   },
@@ -131,224 +131,224 @@
    "slot": 15,
    "kind": "heading",
    "top": 987,
-   "h": 42,
-   "style": "de059a26",
+   "h": 45,
+   "style": "b9fc40f9",
    "content": "10a39ef2",
    "text": "1. Register --daemon as a hidden, deprecated no-"
   },
   {
    "slot": 16,
    "kind": "paragraph",
-   "top": 1029,
+   "top": 1032,
    "h": 44,
-   "style": "d9091392",
+   "style": "199d062f",
    "content": "162abaf8",
    "text": "In newServerCmd (internal/cli/server.go):"
   },
   {
    "slot": 17,
    "kind": "code",
-   "top": 1073,
+   "top": 1076,
    "h": 102,
-   "style": "bf467ae7",
+   "style": "367daa10",
    "content": "b38ecafa",
    "text": "cmd.Flags().Bool(\"daemon\", false, \"Deprecated: a"
   },
   {
    "slot": 18,
    "kind": "paragraph",
-   "top": 1174,
+   "top": 1177,
    "h": 122,
-   "style": "157da3ca",
+   "style": "e0e1d149",
    "content": "a97de5ad",
    "text": "A no-op is the semantically correct shim, not a "
   },
   {
    "slot": 19,
    "kind": "paragraph",
-   "top": 1296,
+   "top": 1299,
    "h": 96,
-   "style": "ec01d816",
+   "style": "265d3a0b",
    "content": "986a45f9",
    "text": "pflag.MarkDeprecated also sets Hidden, keeping t"
   },
   {
    "slot": 20,
    "kind": "heading",
-   "top": 1392,
-   "h": 42,
-   "style": "e5f6850e",
+   "top": 1395,
+   "h": 45,
+   "style": "31932ef6",
    "content": "ea2aceb0",
    "text": "2. Drop --daemon from both templates"
   },
   {
    "slot": 21,
    "kind": "code",
-   "top": 1433,
+   "top": 1439,
    "h": 82,
-   "style": "71d7fcf6",
+   "style": "601ed6a3",
    "content": "4309c51f",
    "text": "-ExecStart=%s server --daemon +ExecStart=%s serv"
   },
   {
    "slot": 22,
    "kind": "code",
-   "top": 1515,
+   "top": 1521,
    "h": 102,
-   "style": "096f9f45",
+   "style": "0623dece",
    "content": "7d9b19e9",
    "text": "<string>server</string> - <string>--daemon</stri"
   },
   {
    "slot": 23,
    "kind": "paragraph",
-   "top": 1617,
+   "top": 1623,
    "h": 70,
-   "style": "a7b0ea04",
+   "style": "b270b17d",
    "content": "7468914b",
    "text": "Newly generated units are clean; the flag surviv"
   },
   {
    "slot": 24,
    "kind": "heading",
-   "top": 1687,
-   "h": 42,
-   "style": "ec6fcaf7",
+   "top": 1692,
+   "h": 45,
+   "style": "97c644b2",
    "content": "f4b8b8e8",
    "text": "3. Regression guard"
   },
   {
    "slot": 25,
    "kind": "paragraph",
-   "top": 1728,
+   "top": 1737,
    "h": 96,
-   "style": "78a0d124",
+   "style": "0916912f",
    "content": "e00f29d4",
    "text": "In internal/cli/daemon_test.go, render each temp"
   },
   {
    "slot": 26,
    "kind": "listItem",
-   "top": 1824,
+   "top": 1833,
    "h": 54,
-   "style": "04110b95",
+   "style": "8b3c7eb6",
    "content": "98150398",
    "text": "argvFromSystemdUnit — take the ExecStart= line, "
   },
   {
    "slot": 27,
    "kind": "listItem",
-   "top": 1878,
+   "top": 1887,
    "h": 54,
-   "style": "a1c17942",
+   "style": "2290d243",
    "content": "185b43b4",
    "text": "argvFromLaunchdPlist — take the <string> values "
   },
   {
    "slot": 28,
    "kind": "listItem",
-   "top": 1933,
+   "top": 1941,
    "h": 71,
-   "style": "2fdc52cf",
+   "style": "ee8dc88e",
    "content": "a3009d0c",
    "text": "For each: NewRoot(\"test\").Find(argv) must resolv"
   },
   {
    "slot": 29,
    "kind": "paragraph",
-   "top": 2004,
+   "top": 2012,
    "h": 148,
-   "style": "bd849c42",
+   "style": "ae7863ad",
    "content": "297afb56",
    "text": "This covers the whole failure class rather than "
   },
   {
    "slot": 30,
    "kind": "paragraph",
-   "top": 2151,
+   "top": 2160,
    "h": 70,
-   "style": "5b608ece",
+   "style": "6a8329c1",
    "content": "d902a347",
    "text": "A second, smaller test asserts server --daemon s"
   },
   {
    "slot": 31,
    "kind": "heading",
-   "top": 2221,
+   "top": 2230,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "82a16ffe",
    "text": "Verification"
   },
   {
    "slot": 32,
    "kind": "listItem",
-   "top": 2286,
+   "top": 2295,
    "h": 28,
-   "style": "1b611b12",
+   "style": "af919f71",
    "content": "43d9873c",
    "text": "go test ./internal/cli/... and full go test ./.."
   },
   {
    "slot": 33,
    "kind": "listItem",
-   "top": 2314,
+   "top": 2323,
    "h": 28,
-   "style": "e611dde2",
+   "style": "a1b3e918",
    "content": "74fa6eaf",
    "text": "GOOS=windows go build ./... (per AGENTS.md)"
   },
   {
    "slot": 34,
    "kind": "listItem",
-   "top": 2343,
+   "top": 2351,
    "h": 45,
-   "style": "07fec829",
+   "style": "3329bacc",
    "content": "a2384546",
    "text": "go run ./cmd/agentsh server --daemon reaches con"
   },
   {
    "slot": 35,
    "kind": "heading",
-   "top": 2387,
+   "top": 2396,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "48620364",
    "text": "Out of scope"
   },
   {
    "slot": 36,
    "kind": "paragraph",
-   "top": 2453,
+   "top": 2461,
    "h": 32,
-   "style": "47358957",
+   "style": "52540cc2",
    "content": "59ff78e7",
    "text": "Examined and deliberately left alone:"
   },
   {
    "slot": 37,
    "kind": "listItem",
-   "top": 2485,
+   "top": 2494,
    "h": 80,
-   "style": "a46e723a",
+   "style": "ac422cd1",
    "content": "60def19b",
    "text": "ProtectSystem=strict in the systemd unit makes /"
   },
   {
    "slot": 38,
    "kind": "listItem",
-   "top": 2565,
+   "top": 2574,
    "h": 54,
-   "style": "054f12ad",
+   "style": "3f38f2da",
    "content": "5abd38a4",
    "text": "Auto-repairing stale unit files on agentsh daemo"
   },
   {
    "slot": 39,
    "kind": "listItem",
-   "top": 2620,
+   "top": 2628,
    "h": 71,
-   "style": "a442e7d5",
+   "style": "93658c46",
    "content": "c22ea20e",
    "text": "AUDIT-FINDINGS.md is a point-in-time report with"
   }

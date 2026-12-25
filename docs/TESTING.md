@@ -45,6 +45,10 @@ serves another build (to see a check fail on an older one).
 marks: the line being read, the selection, disclosures, sideways scrolling,
 bars beside the changed lines only, when marks go, Back and Forward.
 
+`web/test/fold.test.mjs` covers long code folded (what folds, unread changes,
+copies, find, printing) and diagrams drawn before they are reached. The other
+suites that test long code run with folding off (`launchBrowser({ folds: false })`).
+
 ## 3. Signed-product smoke test
 
 `tools/smoke-run.py` launches the built app on a copy of `plan.md` and

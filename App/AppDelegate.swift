@@ -252,7 +252,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func makeController(_ url: URL, key: String, anchor: String? = nil, projectRoot: String? = nil) -> ReaderWindowController {
-        let controller = ReaderWindowController(url: url, pendingAnchor: anchor, projectRoot: projectRoot)
+        // The window made ahead, or one made now.
+        let controller: ReaderWindowController
+        if let spare = WebViewPool.shared.takeWindow() {
+            spare.open(url, pendingAnchor: anchor, projectRoot: projectRoot)
+            controller = spare
+        } else {
+            controller = ReaderWindowController(url: url, pendingAnchor: anchor, projectRoot: projectRoot)
+        }
         controller.onClose = { [weak self] c in
             guard let self else { return }
             self.windows = self.windows.filter { $0.value !== c }   // by identity: a retarget may have re-keyed it

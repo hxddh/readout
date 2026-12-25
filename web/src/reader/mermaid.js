@@ -1,6 +1,7 @@
 // Mermaid diagrams, loaded on first use and rendered one at a time.
 import { doc, root, strings, inViewport, pageTheme, quicklook, firstTimings } from './core.js';
 import { lazyObserver, grows } from './enhance.js';
+import { roughRect } from './chunks.js';
 import { shown } from './holds.js';
 
 // Drawings by look and source, most recently used last. An agent writing a
@@ -202,6 +203,9 @@ function loadMermaid() {
         fontFamily: v('--font') || '-apple-system, "PingFang SC", sans-serif',
         themeVariables: {
           darkMode: theme === 'dark',
+          // Flat, as the page is: a fill and a hairline, no shadow, no gradient.
+          useGradient: false,
+          dropShadow: 'none',
           fontSize: `${fontSize}px`,
           background: v('--bg'),
           primaryColor: v('--fill'),
@@ -214,7 +218,8 @@ function loadMermaid() {
           noteBkgColor: v('--fill-2'),
           noteTextColor: v('--text'),
           noteBorderColor: v('--rule'),
-          clusterBkg: v('--fill'),
+          // (The page's own colour: a group is its outline, and its nodes stand out in it.)
+          clusterBkg: v('--bg'),
           clusterBorder: v('--rule'),
           edgeLabelBackground: v('--bg'),
           actorBkg: v('--fill'),
@@ -241,34 +246,62 @@ function diagramError(err) {
   return [line ? `line ${line[1]}` : '', reason].filter(Boolean).join(': ') || 'syntax error';
 }
 
-// A flowchart, the most common diagram, needs Mermaid, its flowchart chunk
-// and the ELK layout engine (1.6 MB): once a page with one has painted, a
-// tiny flowchart is drawn and thrown away in idle time, so the page's own
-// draw at once when they come near (they render lazily).
-const FLOWCHART = /^(?:\s*%%[^\n]*\n|\s*\n)*\s*(?:flowchart|graph)\b/;
-let warmed = false;
-function isFlowchart(src) {
-  return FLOWCHART.test(src.replace(/^\s*---\n[\s\S]*?\n---\s*\n/, ''));
+// Drawing a page's first diagram takes Mermaid, the chunks of its kind and,
+// for a flowchart, the ELK layout engine (1.6 MB): most of a second. So once
+// a page with diagrams has painted, they are drawn ahead, the nearest to the
+// reader first, one at a time in quiet moments, into the cache: each is put
+// in at once when it comes near (they are placed lazily: renderMermaid). At
+// most AHEAD_MAX, the rest as the reader comes to them.
+const AHEAD_MAX = 24;
+let ahead = 0;   // a round of drawing ahead is planned (its timer)
+let aheadDraws = 0;
+const nextIdle = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 1000 }) : fn => setTimeout(fn, 50);
+function drawAhead() {
+  if (ahead || quicklook || aheadDraws >= AHEAD_MAX) return;
+  ahead = 1;
+  // After the frame that shows what was just put in the page.
+  requestAnimationFrame(() => setTimeout(() => nextIdle(async () => {
+    try { while (await drawNext()); } finally { ahead = 0; }
+  }), 0));
 }
-function prefetchFlowcharts() {
-  if (warmed || quicklook) return;
-  warmed = true;
-  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 300));
-  requestAnimationFrame(() => setTimeout(() => idle(warmUp, { timeout: 3000 }), 0));
-}
-async function warmUp() {
-  if (mermaidBusy || mermaidQueue.length) return;   // a diagram is being drawn: that loads what it needs
+/** Draws the nearest diagram not drawn yet into the cache; false: none, or one is being drawn for the screen. */
+async function drawNext() {
+  if (mermaidBusy || mermaidQueue.length || document.hidden || aheadDraws >= AHEAD_MAX) return false;
   mermaidBusy = true;
   try {
-    const m = await loadMermaid();
+    const m = await loadMermaid().catch(() => null);
+    if (!m) return false;
     await scrollQuiet();
-    await draw(m, `${MMD}warm`, 'flowchart LR\n  a --> b');
-  } catch {
-    // Only a head start: the page's diagrams load what they need anyway.
+    if (mermaidQueue.length) return true;
+    const look = mermaidLook;
+    let src = null, best = Infinity;
+    for (const b of doc.querySelectorAll('.mermaid-block:not(.done)')) {
+      if (b.dataset.waiting || b.querySelector('.mermaid-error')) continue;
+      const text = b.querySelector('.mermaid-src')?.textContent;
+      if (!text || mermaidCache.has(look + '\u0000' + text)) continue;
+      const r = roughRect(b.closest('#ro-doc > .chunk > *') || b);
+      const away = r.top >= 0 ? r.top : 2 * -r.top;   // what is below is read next
+      if (away < best) { best = away; src = text; }
+    }
+    if (src === null) return false;
+    aheadDraws++;
+    cacheSet(look + '\u0000' + src, await drawn(m, src));
+    return true;
   } finally {
-    document.querySelectorAll(`#d${MMD}warm, #${MMD}warm`).forEach(e => e.remove());
     mermaidBusy = false;
-    pumpMermaid();
+    if (mermaidQueue.length) pumpMermaid();
+    else for (const resolve of idle.splice(0)) resolve();
+  }
+}
+/** `src` drawn: {svg, id}, or {error}. */
+async function drawn(m, src) {
+  const id = `${MMD}${++mermaidSeq}`;
+  try {
+    mermaidDraws++;
+    return { svg: await draw(m, id, src), id };
+  } catch (err) {
+    document.querySelectorAll(`#d${CSS.escape(id)}, #${CSS.escape(id)}`).forEach(e => e.remove());
+    return { error: diagramError(err) };
   }
 }
 
@@ -292,9 +325,8 @@ function diagramSlot(block) {
 export function setupMermaid(block) {
   sweepLater();
   const src = block.querySelector('.mermaid-src')?.textContent || '';
-  if (isFlowchart(src)) prefetchFlowcharts();
   const slot = diagramSlot(block);
-  if (!slot || slot.src === null || slot.src === src) return;   // new, or as it was (the cache has it)
+  if (!slot || slot.src === null || slot.src === src) { drawAhead(); return; }   // new, or as it was (the cache has it)
   if (mermaidLook && mermaidCache.has(mermaidLook + '\u0000' + src)) return;   // drawn before: at once
   if (slot.node) {
     block.appendChild(slot.node);
@@ -313,6 +345,9 @@ export function setupMermaid(block) {
 const mermaidQueue = [];
 let mermaidBusy = false, mermaidDraws = 0;
 export function renderMermaid(block) {
+  // Drawn ahead: in place at once, scrolling or not. (One above the screen
+  // waits for a still page: it moves what is under it.)
+  if (block.getBoundingClientRect().top >= 0 && placeCached(block)) return;
   block.classList.add('busy');
   pruneQueue();
   if (!mermaidQueue.includes(block)) mermaidQueue.push(block);
@@ -354,16 +389,9 @@ async function pumpMermaid() {
       const key = theme + '\u0000' + src;
       let out = cacheGet(key);
       if (!out) {
-        const id = `${MMD}${++mermaidSeq}`;
-        try {
-          await scrollQuiet();
-          if (gone()) continue;
-          mermaidDraws++;
-          out = { svg: await draw(m, id, src), id };
-        } catch (err) {
-          out = { error: diagramError(err) };
-          document.querySelectorAll(`#d${CSS.escape(id)}, #${CSS.escape(id)}`).forEach(e => e.remove());
-        }
+        await scrollQuiet();
+        if (gone()) continue;
+        out = await drawn(m, src);
         cacheSet(key, out);
       }
       if (!block.isConnected) continue;
@@ -374,9 +402,29 @@ async function pumpMermaid() {
   } finally {
     mermaidBusy = false;
     for (const resolve of idle.splice(0)) resolve();
+    drawAhead();
   }
 }
 const idle = [];   // resolvers waiting for the queue to drain
+
+/**
+ * A group's title goes to its top left corner, over the lines drawn into the
+ * group (reader.css gives it the group's fill): centred under them, as
+ * Mermaid has it, the line into the group's middle ran through it.
+ */
+function titleGroups(wrap) {
+  for (const g of wrap.querySelectorAll('g.cluster')) {
+    const box = g.querySelector(':scope > rect'), label = g.querySelector(':scope > .cluster-label'), root = g.closest('g.root');
+    if (!box || !label || !root || !label.textContent.trim()) continue;
+    const at = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(label.getAttribute('transform') || '');
+    if (!at) continue;
+    label.setAttribute('transform', `translate(${+box.getAttribute('x') + 12}, ${+at[2] + 5})`);
+    label.classList.add('group-title');
+    // (A group the diagram colours itself: its own fill behind the title.)
+    if (box.style.fill) label.style.setProperty('--group', box.style.fill);
+    root.appendChild(label);
+  }
+}
 
 /** Puts `out` (a drawing, or why there is none) in `block`, drawn from `src`. */
 function place(block, out, src) {
@@ -389,8 +437,9 @@ function place(block, out, src) {
     fresh.innerHTML = out.svg;
     if (out.used) renameIds(fresh, out.id, `${MMD}${++mermaidSeq}`);
     out.used = true;
-    // Natural size, never narrower than three quarters of it (the block scrolls).
-    const svg = fresh.querySelector('svg'), w = svg && svg.viewBox.baseVal && svg.viewBox.baseVal.width; if (w) svg.style.minWidth = `${Math.round(w * 0.75)}px`;
+    titleGroups(fresh);
+    // Natural size, never narrower than three fifths of it (the block scrolls).
+    const svg = fresh.querySelector('svg'), w = svg && svg.viewBox.baseVal && svg.viewBox.baseVal.width; if (w) svg.style.minWidth = `${Math.round(w * 0.6)}px`;
   } else {
     fresh = document.createElement('div');
     fresh.className = 'mermaid-error';

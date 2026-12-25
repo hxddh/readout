@@ -26,7 +26,7 @@ export function enhance(el) {
   }
   setLang(el);
   markCjkEmphasis(el);
-  markCodeBeforePunct(el);
+  fitCodeToPunct(el);
 }
 
 /** An image whose file is not there: which file, in its place (the system's broken-image mark says nothing). */
@@ -44,19 +44,25 @@ function missing(img) {
   img.after(note);
 }
 
-// Inline code right before full-width punctuation (`results/` 。): the
-// punctuation's glyph already brings its own space, which the code's padding
-// doubled into a gap. Such code keeps only a sliver of padding on that side
-// (reader.css: code.before-punct).
-const FULLWIDTH_PUNCT = /^[、。，．：；！？）］｝」』】〕〗〙〛》〉]/;
+// Inline code against punctuation (`results/`, or (`main`) or 见 `x`。): the
+// code's padding showed as a loose gap before the comma, inside the bracket,
+// doubled before full-width punctuation, whose glyph brings its own space.
+// Such code keeps only a sliver of padding on that side (reader.css:
+// code.before-punct, code.after-punct).
+const CLOSING = /^[,.;:!?)\]}\/’”、。，．：；！？）］｝」』】〕〗〙〛》〉]/;
+const OPENING = /[(\[{\/‘“（［｛「『【〔〖〘〚《〈]$/;
 const INLINE = 'a, strong, b, em, i, del, s, mark, u, span';
-function markCodeBeforePunct(el) {
+function fitCodeToPunct(el) {
+  /** The text right beside `code`, out of the emphasis or link it ends (`side`: nextSibling or previousSibling). */
+  const beside = (code, side) => {
+    let node = code;
+    while (!node[side] && node.parentElement !== el && node.parentElement?.matches(INLINE)) node = node.parentElement;
+    return node[side]?.nodeType === Node.TEXT_NODE ? node[side].data : '';
+  };
   for (const code of el.querySelectorAll('code')) {
     if (code.closest('pre')) continue;
-    let node = code;
-    while (!node.nextSibling && node.parentElement !== el && node.parentElement?.matches(INLINE)) node = node.parentElement;
-    const next = node.nextSibling;
-    code.classList.toggle('before-punct', !!next && next.nodeType === Node.TEXT_NODE && FULLWIDTH_PUNCT.test(next.data));
+    code.classList.toggle('before-punct', CLOSING.test(beside(code, 'nextSibling')));
+    code.classList.toggle('after-punct', OPENING.test(beside(code, 'previousSibling')));
   }
 }
 

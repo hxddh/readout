@@ -6,7 +6,7 @@
    "kind": "heading",
    "top": 12,
    "h": 59,
-   "style": "9b1c1142",
+   "style": "fd5f9d4d",
    "content": "a283977e",
    "text": "Apache Wicket"
   },
@@ -15,7 +15,7 @@
    "kind": "paragraph",
    "top": 71,
    "h": 96,
-   "style": "ca4be0d5",
+   "style": "aeb23e40",
    "content": "e83f75ef",
    "text": "Component-based Java web framework. master is th"
   },
@@ -24,7 +24,7 @@
    "kind": "paragraph",
    "top": 166,
    "h": 70,
-   "style": "8c23f503",
+   "style": "4b05e909",
    "content": "37aff0b0",
    "text": "Versions — the Java release, the Servlet level, "
   },
@@ -33,7 +33,7 @@
    "kind": "paragraph",
    "top": 236,
    "h": 96,
-   "style": "92ef9341",
+   "style": "4fa43b03",
    "content": "c2cbdbe5",
    "text": "The code format (tabs, braces on their own line,"
   },
@@ -42,7 +42,7 @@
    "kind": "heading",
    "top": 332,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "b6ce1a2c",
    "text": "How a change lands"
   },
@@ -51,7 +51,7 @@
    "kind": "listItem",
    "top": 397,
    "h": 80,
-   "style": "099c5e2b",
+   "style": "009cfeda",
    "content": "5671ba0c",
    "text": "Prepare the change and stop. Whether it goes in "
   },
@@ -60,7 +60,7 @@
    "kind": "listItem",
    "top": 477,
    "h": 71,
-   "style": "8bb0273a",
+   "style": "ae2fdc03",
    "content": "93732041",
    "text": "Fixes go on master first and are cherry-picked d"
   },
@@ -69,7 +69,7 @@
    "kind": "heading",
    "top": 548,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "827e28bd",
    "text": "Commits"
   },
@@ -78,7 +78,7 @@
    "kind": "listItem",
    "top": 613,
    "h": 80,
-   "style": "04989da6",
+   "style": "cc1440a3",
    "content": "3cbcada8",
    "text": "The subject says what the change does, in plain "
   },
@@ -87,7 +87,7 @@
    "kind": "listItem",
    "top": 693,
    "h": 97,
-   "style": "273dad42",
+   "style": "ba041e69",
    "content": "0cd65737",
    "text": "The body carries the reasoning: what the behavio"
   },
@@ -96,7 +96,7 @@
    "kind": "heading",
    "top": 790,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "2620b54e",
    "text": "Build and test"
   },
@@ -105,7 +105,7 @@
    "kind": "listItem",
    "top": 855,
    "h": 61,
-   "style": "6493fc60",
+   "style": "d0e4dce7",
    "content": "d2c9f06e",
    "text": "A full mvn clean verify has to be green before a"
   },
@@ -114,7 +114,7 @@
    "kind": "listItem",
    "top": 917,
    "h": 87,
-   "style": "0def735a",
+   "style": "c2e297e3",
    "content": "0e1998b5",
    "text": "Getting there is not how to work there. While it"
   },
@@ -123,7 +123,7 @@
    "kind": "listItem",
    "top": 1004,
    "h": 246,
-   "style": "a0777a36",
+   "style": "4beffe31",
    "content": "7dd3fe4a",
    "text": "Most tests are not in the module they exercise, "
   },
@@ -132,7 +132,7 @@
    "kind": "listItem",
    "top": 1250,
    "h": 71,
-   "style": "582ae42e",
+   "style": "e429dc6f",
    "content": "2b9265bb",
    "text": "A test class must be named *Test.java. Surefire "
   },
@@ -141,7 +141,7 @@
    "kind": "heading",
    "top": 1321,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "75406731",
    "text": "Where code goes"
   },
@@ -150,7 +150,7 @@
    "kind": "listItem",
    "top": 1386,
    "h": 106,
-   "style": "ef32f41b",
+   "style": "5b1f340e",
    "content": "384875f7",
    "text": "A component's markup, .properties, .js and .css "
   },
@@ -159,7 +159,7 @@
    "kind": "listItem",
    "top": 1492,
    "h": 106,
-   "style": "dc209ff1",
+   "style": "960e9892",
    "content": "20f0b06e",
    "text": "Tests live in the module's -tests companion wher"
   },
@@ -168,7 +168,7 @@
    "kind": "listItem",
    "top": 1598,
    "h": 97,
-   "style": "21a94f2e",
+   "style": "99ff1319",
    "content": "ccff4837",
    "text": "WicketTester, WicketTestCase, FormTester and Tag"
   },
@@ -177,7 +177,7 @@
    "kind": "heading",
    "top": 1695,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "e5b8758c",
    "text": "Poms"
   },
@@ -186,7 +186,7 @@
    "kind": "listItem",
    "top": 1760,
    "h": 80,
-   "style": "8fb9af4c",
+   "style": "bd4441f1",
    "content": "c7269ddd",
    "text": "Section, dependency and plugin order is enforced"
   },
@@ -195,7 +195,7 @@
    "kind": "listItem",
    "top": 1841,
    "h": 71,
-   "style": "fe146324",
+   "style": "3e7b95ad",
    "content": "c4a2c140",
    "text": "A module pom carries no <version> for a dependen"
   },
@@ -204,7 +204,7 @@
    "kind": "heading",
    "top": 1912,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "1976c76b",
    "text": "API compatibility"
   },
@@ -213,7 +213,7 @@
    "kind": "listItem",
    "top": 1977,
    "h": 106,
-   "style": "3a7b1b27",
+   "style": "946110ec",
    "content": "70cc28d2",
    "text": "japicmp fails the build on binary-incompatible c"
   },
@@ -222,7 +222,7 @@
    "kind": "listItem",
    "top": 2083,
    "h": 80,
-   "style": "8166b0ec",
+   "style": "c7157499",
    "content": "eb6d1dd4",
    "text": "Quiet is not permission. Changing or removing pu"
   },
@@ -231,7 +231,7 @@
    "kind": "listItem",
    "top": 2163,
    "h": 123,
-   "style": "45c41f15",
+   "style": "d335dcd0",
    "content": "248fc238",
    "text": "An API change owes users a migration path. Add a"
   },
@@ -240,7 +240,7 @@
    "kind": "heading",
    "top": 2286,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "91184615",
    "text": "Javadoc"
   },
@@ -249,7 +249,7 @@
    "kind": "listItem",
    "top": 2352,
    "h": 54,
-   "style": "173045ac",
+   "style": "52f476d5",
    "content": "9582ac3c",
    "text": "Javadoc is user-facing documentation, not a form"
   },
@@ -258,7 +258,7 @@
    "kind": "listItem",
    "top": 2406,
    "h": 123,
-   "style": "f44f9a90",
+   "style": "c814e3d3",
    "content": "4e11c14b",
    "text": "Say what a method does to the value it is given,"
   },
@@ -267,7 +267,7 @@
    "kind": "heading",
    "top": 2529,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "52582af7",
    "text": "Comments"
   },
@@ -276,7 +276,7 @@
    "kind": "listItem",
    "top": 2594,
    "h": 28,
-   "style": "9b188291",
+   "style": "1090d26c",
    "content": "68b2346d",
    "text": "Only write a comment when it really matters. Mos"
   },
@@ -285,7 +285,7 @@
    "kind": "listItem",
    "top": 2622,
    "h": 54,
-   "style": "53635c31",
+   "style": "dc6adc6e",
    "content": "5ed2a9b1",
    "text": "Prefer a clearer name or an extracted method ove"
   },
@@ -294,7 +294,7 @@
    "kind": "listItem",
    "top": 2677,
    "h": 54,
-   "style": "b8c54f45",
+   "style": "d4c67556",
    "content": "5f1c0f15",
    "text": "Comment the why, not the what. Never restate wha"
   },
@@ -303,7 +303,7 @@
    "kind": "listItem",
    "top": 2731,
    "h": 54,
-   "style": "53635c31",
+   "style": "dc6adc6e",
    "content": "f905aa7c",
    "text": "Keep an inline comment to a single line of inten"
   },
@@ -312,7 +312,7 @@
    "kind": "listItem",
    "top": 2785,
    "h": 54,
-   "style": "53635c31",
+   "style": "dc6adc6e",
    "content": "2eb47fda",
    "text": "A comment that no longer matches the code is wor"
   },
@@ -321,7 +321,7 @@
    "kind": "listItem",
    "top": 2839,
    "h": 28,
-   "style": "59bb69a3",
+   "style": "a8d62d08",
    "content": "82c2223e",
    "text": "Don't dump your reasoning into a comment. Deeper"
   },
@@ -330,7 +330,7 @@
    "kind": "listItem",
    "top": 2868,
    "h": 97,
-   "style": "273dad42",
+   "style": "ba041e69",
    "content": "0aaa8808",
    "text": "Before finalizing an edit that adds a comment, r"
   },
@@ -339,7 +339,7 @@
    "kind": "heading",
    "top": 2965,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "9a73db9b",
    "text": "Language"
   },
@@ -348,7 +348,7 @@
    "kind": "listItem",
    "top": 3030,
    "h": 54,
-   "style": "2e13d85f",
+   "style": "ee39465a",
    "content": "1b72ddcd",
    "text": "Everything you write is English: identifiers, co"
   },
@@ -357,7 +357,7 @@
    "kind": "listItem",
    "top": 3084,
    "h": 97,
-   "style": "a6b0dde6",
+   "style": "3f320309",
    "content": "972e06b0",
    "text": "The localized bundles (Application_xx.utf8.prope"
   },
@@ -366,7 +366,7 @@
    "kind": "heading",
    "top": 3181,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "c2fe21db",
    "text": "Security"
   },
@@ -375,7 +375,7 @@
    "kind": "listItem",
    "top": 3246,
    "h": 132,
-   "style": "c27c8c1b",
+   "style": "88f71730",
    "content": "eed9572e",
    "text": "SECURITY.md is the policy, and it is long: the s"
   },
@@ -384,7 +384,7 @@
    "kind": "listItem",
    "top": 3378,
    "h": 54,
-   "style": "0d013df1",
+   "style": "df853018",
    "content": "64de40e3",
    "text": "A suspected vulnerability does not go into a Git"
   },
@@ -393,7 +393,7 @@
    "kind": "listItem",
    "top": 3433,
    "h": 71,
-   "style": "2ebe4abb",
+   "style": "c3fc54a8",
    "content": "a21334d6",
    "text": "Working notes, draft advisories and CVE records "
   }

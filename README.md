@@ -26,7 +26,7 @@ Agents write plans, specs, reports and explanations as long Markdown files, and 
 
 ## Install
 
-Download `Readout-x.y.z.dmg` from [Releases](https://github.com/hxddh/readout/releases), open it and drag Readout to Applications. Requires macOS 26 or later; one universal app for Apple silicon and Intel Macs.
+Download `Readout-x.y.z.dmg` from [Releases](https://github.com/hxddh/readout/releases), open it and drag Readout to Applications. Requires a Mac with Apple silicon and macOS 26 or later. On an Intel Mac, use [7.0.0](https://github.com/hxddh/readout/releases/tag/v7.0.0), the last version that runs there.
 
 Every release is ad-hoc signed, not notarized, so macOS refuses to open it the first time. Open **System Settings → Privacy & Security**, find the message about Readout and click **Open Anyway**. You need to do this once per release. For the same reason macOS asks again after each update before Readout may read files in Documents, Desktop or Downloads, and before it may ask Xcode to open a file at a line (Apple Events): it ties those permissions to the app's signature, which an ad-hoc signature changes with every build. Notarized releases will keep them.
 

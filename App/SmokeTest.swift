@@ -754,7 +754,7 @@ enum SmokeTest {
             return ["path": back?.path ?? "", "root": back?.projectRoot ?? "", "expected_path": c.url.path,
                     "expected_root": c.restorationState.projectRoot ?? "", "group": back?.group ?? "", "index": back?.tabIndex ?? -1]
         }
-        let readers = NSApp.windows.compactMap { $0.windowController as? ReaderWindowController }
+        let readers = NSApp.windows.compactMap { $0.windowController as? ReaderWindowController }.filter { !$0.isSpare }
         var json: [String: Any] = ["main": roundTrip(controller)]
         if let plan = ProcessInfo.processInfo.environment["READOUT_SMOKE_HOOK_PLAN"],
            let hooked = (NSApp.delegate as? AppDelegate)?.reader(for: URL(fileURLWithPath: plan)) { json["hooked"] = roundTrip(hooked) }
@@ -777,7 +777,7 @@ enum SmokeTest {
     /// change); with none anywhere it stays. The Dock badge counts them.
     private static func crossDocument(controller: ReaderWindowController, out: URL) async {
         let app = NSApp.delegate as? AppDelegate
-        let readers = { NSApp.windows.compactMap { $0.windowController as? ReaderWindowController } }
+        let readers = { NSApp.windows.compactMap { $0.windowController as? ReaderWindowController }.filter { !$0.isSpare } }
         controller.show()
         var json: [String: Any] = ["badge_before": NSApp.dockTile.badgeLabel ?? "",
                                    "attention_before": readers().filter(\.showsAttention).count,
@@ -989,7 +989,7 @@ enum SmokeTest {
         defer { capturingPrints = false }
         // No page ready (the spare one taken, as by a window opened just
         // before): with one, the document can be in it as open returns.
-        _ = WebViewPool.shared.take()
+        WebViewPool.shared.emptyForSmokeTest()
         app?.open(url)
         guard let reader = app?.reader(for: url) else { return write(["opened": false], to: out, "early-print.json") }
         // Its page still loads: the document cannot be in it yet.

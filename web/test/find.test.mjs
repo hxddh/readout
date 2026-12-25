@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await launchBrowser();
+const browser = await launchBrowser({ folds: false });
 const errors = [];
 let failures = 0;
 function check(name, cond, extra = '') {

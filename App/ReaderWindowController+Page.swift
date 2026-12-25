@@ -89,7 +89,7 @@ extension ReaderWindowController {
             if !painted {
                 // First patch presented on screen: the open is done.
                 painted = true
-                ReaderPerf.signposter.endInterval("open", openSignpost)
+                if let openSignpost { ReaderPerf.signposter.endInterval("open", openSignpost) }
                 let seconds = Date().timeIntervalSince(openedAt)
                 ReaderPerf.log.painted(ObjectIdentifier(self).hashValue, seconds: seconds)
                 SmokeTest.noteFirstPaint(url, seconds: seconds)

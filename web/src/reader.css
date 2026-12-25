@@ -56,6 +56,12 @@
   color-scheme: light;
 }
 :root[data-width="wide"] { --cap: 100000px; }
+/* Longer lines need more air between them for the eye to find the next one:
+   Latin text goes from 1.65 in a window of 900 px to 1.76 at 1440 and wider. */
+@supports (line-height: calc(1px / 1px)) {
+  :root { --lh: clamp(1.65, 1.65 + 0.11 * ((100vw - 900px) / 540px), 1.76); }
+}
+@media print { :root { --lh: 1.65; } }
 
 /* Dark: chosen by the app (setAppearance), or by the system until the app
    has said which, so the first paint never flashes white. An explicit
@@ -293,7 +299,7 @@ h1, h2, h3, h4, h5, h6 {
    bar can follow the heading text (--h-fs: size, --h-mt / --h-mb: margins). */
 .k-heading:has(> h1) { --h-fs: 1.85rem; --h-above: 1.6; --h-below: 0.7; }
 .k-heading:has(> h2) { --h-fs: 1.4rem; --h-above: 1.8; --h-below: 0.6; }
-.k-heading:has(> h3) { --h-fs: 1.14rem; --h-above: 1.5; --h-below: 0.5; }
+.k-heading:has(> h3) { --h-fs: 1.2rem; --h-above: 1.5; --h-below: 0.5; }
 .k-heading:has(> h4) { --h-fs: 1rem; --h-above: 1.7; --h-below: 0.4; }
 .k-heading:has(> h5) { --h-fs: 0.94rem; --h-above: 1.5; --h-below: 0.4; }
 .k-heading:has(> h6) { --h-fs: var(--fs-sm); --h-above: 1.6; --h-below: 0.4; }
@@ -360,9 +366,10 @@ code {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-/* Before full-width punctuation, which brings its own space (enhance.js);
-   a path link keeps its outline even. */
-code.before-punct:not(.path-link) { padding-right: 0.08em; }
+/* Against punctuation (enhance.js): no gap before the comma or inside the
+   bracket. A path link keeps its outline even. */
+code.before-punct:not(.path-link) { padding-right: 0.06em; }
+code.after-punct:not(.path-link) { padding-left: 0.06em; }
 code.path-link {
   cursor: pointer;
   color: var(--link);
@@ -494,8 +501,9 @@ li.task:has(> .task-box.checked) > :is(ul, ol) { color: var(--text); }
 blockquote {
   margin-left: 0;
   padding: 0 0 0 1em;
+  /* The text at full strength: in these documents a quote is a notice to
+     act on more often than an aside. The rule beside it says it is one. */
   border-left: 3px solid var(--rule);
-  color: var(--text-2);
 }
 blockquote > :last-child { margin-bottom: 0; }
 
@@ -689,8 +697,14 @@ details ul, details ol { padding-left: 1.5em; }
 /* Mermaid */
 .mermaid-block { overflow-x: auto; text-align: center; }
 /* A diagram keeps its own size, narrowed to the column at most to three
-   quarters of it (mermaid.js sets that min-width); past that it scrolls. */
+   fifths of it (mermaid.js sets that min-width); past that it scrolls. */
 .mermaid-block svg { max-width: 100%; height: auto; }
+/* A group's outline and title (mermaid.js: titleGroups), a box's corners. */
+.mermaid-svg .cluster rect { rx: 8px; ry: 8px; }
+.mermaid-svg .node rect.basic { rx: 6px; ry: 6px; }
+.mermaid-svg .group-title foreignObject { overflow: visible; }
+.mermaid-svg .group-title :is(div, span) { color: var(--text-2) !important; font-weight: 600; }
+.mermaid-svg .group-title foreignObject > div { display: inline-block !important; width: max-content !important; max-width: none !important; white-space: nowrap !important; background: var(--group, var(--bg)); padding: 0 4px; margin-left: -4px; }
 /* Mermaid's keyframes (animated edges), here rather than with each
    drawing's rules (mermaid.js): a sheet added with them restyles the page. */
 @keyframes edge-animation-frame { from { stroke-dashoffset: 0; } }
@@ -943,11 +957,12 @@ details ul, details ol { padding-left: 1.5em; }
   th, td { overflow-wrap: anywhere; padding-right: 0.6em; }
 }
 
-/* A long code block's fold (code.js FOLD_LINES): the rest of its lines, a click away. */
+/* A folded code block's button (code.js: foldLong): the rest of its lines, a click away. */
 .cb-unfold {
-  display: block; width: 100%; margin: 0; padding: 0.5em 1em;
-  border: 0; border-top: 1px solid var(--rule, rgb(0 0 0 / 8%)); background: var(--cb-bg);
-  color: var(--accent, var(--text-2)); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer;
+  display: block; width: 100%; margin: 0; padding: 0.55em 16px;
+  border: 0; border-top: 1px solid var(--rule, rgb(0 0 0 / 8%)); border-radius: 0 0 8px 8px; background: none;
+  color: var(--text-2); font: var(--fs-sm)/1.5 var(--font); text-align: left; cursor: pointer;
 }
-.cb-unfold:hover { text-decoration: underline; }
+.cb-unfold:hover { color: var(--text); }
+.cb-unfold:focus-visible { outline-offset: -2px; }
 @media print { .cb-unfold { display: none; } }

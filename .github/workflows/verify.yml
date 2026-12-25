@@ -100,10 +100,15 @@ jobs:
           xcodebuild -project Readout.xcodeproj -scheme Readout -configuration "$CONFIG" \
             -derivedDataPath build -destination 'generic/platform=macOS' \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
-            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             build 2>&1 | xcbeautify --renderer github-actions
           mkdir -p dist
           ditto build/Build/Products/"$CONFIG"/Readout.app dist/Readout.app
+          # Apple silicon only: the app and its Quick Look extension.
+          for f in dist/Readout.app/Contents/MacOS/Readout dist/Readout.app/Contents/PlugIns/*.appex/Contents/MacOS/*; do
+            [ "$(lipo -archs "$f")" = arm64 ] || { echo "FAIL: $f is built for $(lipo -archs "$f"), not arm64 alone"; exit 1; }
+            echo "ok: $f: arm64"
+          done
 
       - name: Sign (ad-hoc, hardened runtime)
         if: env.NOTARIZE != 'true'

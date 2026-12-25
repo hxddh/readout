@@ -3,16 +3,26 @@ import WebKit
 import ReadoutCore
 import os
 
-/// Keeps one reader page loaded and initialised in the background so a new window opens instantly.
+/// Keeps the next window ready: its page loaded and initialised in the
+/// background, then, in a quiet moment, the window itself around it (toolbar,
+/// outline, title bar: a tenth of a second and more of the main thread, which
+/// an open would otherwise spend before its document shows).
 @MainActor
 final class WebViewPool: NSObject, WKNavigationDelegate {
     static let shared = WebViewPool()
     private var spare: ReaderWebView?
+    /// The window made around the spare page, which is then its own (`spare` is nil).
+    private var window: ReaderWindowController?
     /// The smoke test: whether the spare page runs in a process of its own.
-    var spareForSmokeTest: ReaderWebView? { spare }
+    var spareForSmokeTest: ReaderWebView? { spare ?? window?.webView }
+    /// The smoke test: an open with nothing ready.
+    func emptyForSmokeTest() {
+        spare = nil
+        window = nil
+    }
 
     func prewarm() {
-        guard spare == nil else { return }
+        guard spare == nil, window == nil else { return }
         let w = ReaderWebView(bundle: .main)
         w.navigationDelegate = self
         // Only a page still waiting as the spare warms up: one taken before
@@ -21,17 +31,43 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
         w.whenReady { [weak self, weak w] in
             guard let self, let w, self.spare === w else { return }
             w.call("warm")
+            self.buildWindow(around: w, after: 0.5)
         }
         spare = w
         SmokeTest.noteLaunchPhase("spare_created")
+    }
+
+    /// The window is made once the reader's hands are still: made while they
+    /// scroll the document just opened, it would hold their events up.
+    private static let stillFor: TimeInterval = 0.7
+    private func buildWindow(around page: ReaderWebView, after delay: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak page] in
+            guard let self, let page, self.spare === page else { return }
+            // (Any input event: kCGAnyInputEventType.)
+            let still = CGEventType(rawValue: ~0).map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) } ?? .infinity
+            guard !NSApp.isActive || still > Self.stillFor else { return self.buildWindow(around: page, after: Self.stillFor) }
+            self.spare = nil
+            let made = ReaderWindowController(sparePage: page)
+            page.navigationDelegate = self   // until it has a document
+            self.window = made
+        }
+    }
+
+    /// The window made ahead, if there is one: its caller gives it a document.
+    func takeWindow() -> ReaderWindowController? {
+        guard let made = window else { return nil }
+        window = nil
+        planNext(after: made.webView)
+        return made
     }
 
     /// The idle spare's web content process died (memory pressure, a crash):
     /// drop it, or the next window would open on a blank page. A new one is
     /// made shortly.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        guard webView === spare else { return }
+        guard webView === spare || webView === window?.webView else { return }
         spare = nil
+        window = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.prewarm() }
     }
 
@@ -45,6 +81,11 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
         let w = spare ?? ReaderWebView(bundle: .main)
         w.navigationDelegate = nil   // the window controller sets its own
         spare = nil
+        planNext(after: w)
+        return w
+    }
+
+    private func planNext(after w: ReaderWebView) {
         let token = plan.taken()
         // The fallback counts from the page's ready, so the next spare never
         // competes with its load.
@@ -54,7 +95,6 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
                 self.prewarm()
             }
         }
-        return w
     }
 
     /// A window's page painted its first document: the spare page owed is made now.

@@ -1,12 +1,12 @@
 {
- "height": 3208,
+ "height": 3214,
  "blocks": [
   {
    "slot": 1,
    "kind": "heading",
    "top": 12,
    "h": 97,
-   "style": "a5a58189",
+   "style": "662146ba",
    "content": "b7e381f0",
    "text": "PR #76: Docker Build and Runtime Healthcheck Con"
   },
@@ -15,7 +15,7 @@
    "kind": "heading",
    "top": 109,
    "h": 65,
-   "style": "b59c1dd1",
+   "style": "5f12e18e",
    "content": "414eb5b3",
    "text": "Summary"
   },
@@ -24,7 +24,7 @@
    "kind": "paragraph",
    "top": 174,
    "h": 122,
-   "style": "7becd4f0",
+   "style": "3c5a6f15",
    "content": "301aebb3",
    "text": "This PR adds a HEALTHCHECK instruction to the Do"
   },
@@ -33,7 +33,7 @@
    "kind": "heading",
    "top": 295,
    "h": 65,
-   "style": "b59c1dd1",
+   "style": "5f12e18e",
    "content": "448c5c7c",
    "text": "Problem"
   },
@@ -42,7 +42,7 @@
    "kind": "paragraph",
    "top": 361,
    "h": 58,
-   "style": "2527d27e",
+   "style": "f06e929d",
    "content": "292729cd",
    "text": "Before this change, health checking was defined "
   },
@@ -51,7 +51,7 @@
    "kind": "listItem",
    "top": 419,
    "h": 54,
-   "style": "68e45678",
+   "style": "b995f195",
    "content": "e0867bba",
    "text": "Running the image with plain docker run (outside"
   },
@@ -60,7 +60,7 @@
    "kind": "listItem",
    "top": 473,
    "h": 54,
-   "style": "52d36eb5",
+   "style": "85f3dbf8",
    "content": "80ca2109",
    "text": "The healthcheck contract (which script to call, "
   },
@@ -69,7 +69,7 @@
    "kind": "listItem",
    "top": 528,
    "h": 97,
-   "style": "c989e23b",
+   "style": "ee4b3c4c",
    "content": "a5330a15",
    "text": "The root .dockerignore did not exclude markdown "
   },
@@ -78,7 +78,7 @@
    "kind": "heading",
    "top": 625,
    "h": 65,
-   "style": "b59c1dd1",
+   "style": "5f12e18e",
    "content": "0ae7b79e",
    "text": "Solution"
   },
@@ -86,215 +86,215 @@
    "slot": 10,
    "kind": "heading",
    "top": 690,
-   "h": 42,
-   "style": "a07afcae",
+   "h": 45,
+   "style": "c61972cb",
    "content": "148cab65",
    "text": "Dockerfile HEALTHCHECK"
   },
   {
    "slot": 11,
    "kind": "paragraph",
-   "top": 732,
+   "top": 734,
    "h": 44,
-   "style": "871e0514",
+   "style": "9d069921",
    "content": "bb3fe867",
    "text": "A HEALTHCHECK instruction was added to the runti"
   },
   {
    "slot": 12,
    "kind": "code",
-   "top": 775,
+   "top": 778,
    "h": 82,
-   "style": "81c0b82f",
+   "style": "79971e6a",
    "content": "aab28e1b",
    "text": "HEALTHCHECK --interval=10s --timeout=5s --retrie"
   },
   {
    "slot": 13,
    "kind": "listItem",
-   "top": 857,
+   "top": 860,
    "h": 54,
-   "style": "e35a4b39",
+   "style": "fc0622ae",
    "content": "0f41daa3",
    "text": "The timing parameters (interval, timeout, retrie"
   },
   {
    "slot": 14,
    "kind": "listItem",
-   "top": 911,
+   "top": 914,
    "h": 54,
-   "style": "8a5e3537",
+   "style": "d4e37e03",
    "content": "38214950",
    "text": "The default healthcheck mode is p2p (set inside "
   },
   {
    "slot": 15,
    "kind": "listItem",
-   "top": 966,
+   "top": 968,
    "h": 54,
-   "style": "ecf199ae",
+   "style": "88277f49",
    "content": "87514c48",
    "text": "Compose services override this to HEALTHCHECK_MO"
   },
   {
    "slot": 16,
    "kind": "listItem",
-   "top": 1020,
+   "top": 1023,
    "h": 156,
-   "style": "d3e8d50e",
+   "style": "a8d6959b",
    "content": "1551c181",
    "text": "The HEALTHCHECK_MODE environment variable suppor"
   },
   {
    "slot": 17,
    "kind": "heading",
-   "top": 1176,
-   "h": 42,
-   "style": "a07afcae",
+   "top": 1179,
+   "h": 45,
+   "style": "c61972cb",
    "content": "073a1953",
    "text": ".dockerignore extensions"
   },
   {
    "slot": 18,
    "kind": "paragraph",
-   "top": 1218,
+   "top": 1224,
    "h": 70,
-   "style": "ab9ef540",
+   "style": "beb62062",
    "content": "c40ae474",
    "text": "The root .dockerignore now excludes markdown fil"
   },
   {
    "slot": 19,
    "kind": "code",
-   "top": 1288,
+   "top": 1293,
    "h": 142,
-   "style": "44dcb969",
+   "style": "092bfeba",
    "content": "1e220fbe",
    "text": "*.md !README.md !bin/**/README.md !crates/**/REA"
   },
   {
    "slot": 20,
    "kind": "paragraph",
-   "top": 1429,
+   "top": 1435,
    "h": 44,
-   "style": "560078e5",
+   "style": "e8797f78",
    "content": "c1f5183a",
    "text": "This keeps the build context small without break"
   },
   {
    "slot": 21,
    "kind": "heading",
-   "top": 1473,
+   "top": 1479,
    "h": 65,
-   "style": "b59c1dd1",
+   "style": "5f12e18e",
    "content": "595c27ef",
    "text": "Files Modified"
   },
   {
    "slot": 22,
    "kind": "table",
-   "top": 1538,
+   "top": 1544,
    "h": 162,
-   "style": "722b08ab",
+   "style": "12ee0e50",
    "content": "1b5e6fe4",
    "text": "FileChangedocker/DockerfileAdded HEALTHCHECK ins"
   },
   {
    "slot": 23,
    "kind": "heading",
-   "top": 1701,
+   "top": 1706,
    "h": 65,
-   "style": "b59c1dd1",
+   "style": "5f12e18e",
    "content": "1cab1101",
    "text": "Breaking Changes"
   },
   {
    "slot": 24,
    "kind": "paragraph",
-   "top": 1766,
+   "top": 1772,
    "h": 122,
-   "style": "7644b26a",
+   "style": "2ef7cb59",
    "content": "974dbeb9",
    "text": "None. Existing Compose-based workflows are unaff"
   },
   {
    "slot": 25,
    "kind": "heading",
-   "top": 1887,
+   "top": 1893,
    "h": 65,
-   "style": "b59c1dd1",
+   "style": "5f12e18e",
    "content": "584162cb",
    "text": "Migration"
   },
   {
    "slot": 26,
    "kind": "paragraph",
-   "top": 1952,
+   "top": 1958,
    "h": 44,
-   "style": "6a30a07a",
+   "style": "5b2fbe6b",
    "content": "20da0f53",
    "text": "No migration steps are required. The change is f"
   },
   {
    "slot": 27,
    "kind": "heading",
-   "top": 1996,
+   "top": 2002,
    "h": 65,
-   "style": "b59c1dd1",
+   "style": "5f12e18e",
    "content": "0535d93b",
    "text": "Testing"
   },
   {
    "slot": 28,
    "kind": "listItem",
-   "top": 2061,
+   "top": 2067,
    "h": 122,
-   "style": "9fdd39f5",
+   "style": "5f33eab2",
    "content": "bd9d2674",
    "text": "Validate Compose configuration:docker compose -f"
   },
   {
    "slot": 29,
    "kind": "listItem",
-   "top": 2183,
+   "top": 2189,
    "h": 122,
-   "style": "58f34fcd",
+   "style": "16f12114",
    "content": "5ad8f7a3",
    "text": "Check Dockerfile syntax:docker build --check -f "
   },
   {
    "slot": 30,
    "kind": "listItem",
-   "top": 2304,
+   "top": 2310,
    "h": 148,
-   "style": "ee6ec307",
+   "style": "b63e9df6",
    "content": "c9cde1f7",
    "text": "Build the image locally:cd docker && just buildC"
   },
   {
    "slot": 31,
    "kind": "listItem",
-   "top": 2452,
+   "top": 2458,
    "h": 148,
-   "style": "1f835f44",
+   "style": "a8efd033",
    "content": "e7381f3d",
    "text": "Verify the healthcheck is embedded in the image:"
   },
   {
    "slot": 32,
    "kind": "listItem",
-   "top": 2599,
+   "top": 2605,
    "h": 188,
-   "style": "454e1eeb",
+   "style": "96dd5afa",
    "content": "0dd898e3",
    "text": "Run a standalone container and observe health st"
   },
   {
    "slot": 33,
    "kind": "listItem",
-   "top": 2787,
+   "top": 2793,
    "h": 151,
-   "style": "9b6b5a3c",
+   "style": "bdba93bf",
    "content": "561428df",
    "text": "Run the devnet and verify validators become heal"
   }

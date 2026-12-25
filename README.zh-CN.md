@@ -26,7 +26,7 @@ Agent 会把计划、规格、分析报告和代码解释写成很长的 Markdow
 
 ## 安装
 
-从 [Releases](https://github.com/hxddh/readout/releases) 下载 `Readout-x.y.z.dmg`，打开后把 Readout 拖进"应用程序"。需要 macOS 26 或更高版本；同一个通用应用支持 Apple 芯片和 Intel Mac。
+从 [Releases](https://github.com/hxddh/readout/releases) 下载 `Readout-x.y.z.dmg`，打开后把 Readout 拖进"应用程序"。需要 Apple 芯片的 Mac 和 macOS 26 或更高版本。Intel Mac 请使用 [7.0.0](https://github.com/hxddh/readout/releases/tag/v7.0.0)，它是最后一个支持 Intel 的版本。
 
 每个版本都只做了 ad-hoc 签名、未经公证，所以首次打开会被系统拦截：打开**系统设置 → 隐私与安全性**，找到关于 Readout 的提示，点击**仍要打开**。每个新版本需要这样做一次。同样的原因，每次更新后 macOS 还会再次询问是否允许 Readout 读取“文稿”“桌面”“下载”中的文件，以及是否允许它请 Xcode 打开文件并定位到行（Apple 事件）：这些权限跟随应用的签名，而 ad-hoc 签名每次构建都会变化。经过公证的版本会保留这些权限。
 

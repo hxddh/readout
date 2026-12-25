@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
   res.end(readFileSync(p));
 }).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
-const browser = await launchBrowser();
+const browser = await launchBrowser({ folds: false });
 const errors = [];
 let failures = 0;
 const check = (name, ok, detail = '') => { if (ok) console.log(`ok: ${name}`); else { failures++; console.log(`FAIL: ${name} ${detail}`); } };

@@ -6,7 +6,7 @@
    "kind": "frontMatter",
    "top": 12,
    "h": 0,
-   "style": "0975e6a7",
+   "style": "3f17df7e",
    "content": "811c9dc5",
    "text": ""
   },
@@ -15,7 +15,7 @@
    "kind": "heading",
    "top": 12,
    "h": 59,
-   "style": "9b1c1142",
+   "style": "fd5f9d4d",
    "content": "f9fdf07a",
    "text": "The pattern's proper names"
   },
@@ -24,7 +24,7 @@
    "kind": "paragraph",
    "top": 71,
    "h": 70,
-   "style": "1f288557",
+   "style": "13e90592",
    "content": "f3d789e9",
    "text": "A consent/acknowledgment record, a well-establis"
   },
@@ -33,7 +33,7 @@
    "kind": "listItem",
    "top": 140,
    "h": 158,
-   "style": "df6b13ee",
+   "style": "53fea01b",
    "content": "27cb2c30",
    "text": "Terms-of-service acceptance records — the closes"
   },
@@ -42,7 +42,7 @@
    "kind": "listItem",
    "top": 299,
    "h": 132,
-   "style": "4e1f3ea1",
+   "style": "ea410f18",
    "content": "c4859146",
    "text": "Policy acknowledgment systems — in HR/IT (e.g., "
   },
@@ -51,7 +51,7 @@
    "kind": "listItem",
    "top": 431,
    "h": 106,
-   "style": "3b999ece",
+   "style": "ee8daa43",
    "content": "389101f4",
    "text": "GDPR consent records — the same shape. Art. 7(1)"
   },
@@ -60,7 +60,7 @@
    "kind": "listItem",
    "top": 537,
    "h": 227,
-   "style": "1bbcb4f0",
+   "style": "2ea6fff9",
    "content": "85e1905f",
    "text": "Fair use policies (FUP/AUP) — the commercial fra"
   },
@@ -69,7 +69,7 @@
    "kind": "heading",
    "top": 764,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "021e9955",
    "text": "What the prior art says your design should get r"
   },
@@ -78,7 +78,7 @@
    "kind": "listItem",
    "top": 829,
    "h": 113,
-   "style": "92bac3e9",
+   "style": "4d9fea2e",
    "content": "152a1377",
    "text": "It's a legal artifact, not an application artifa"
   },
@@ -87,7 +87,7 @@
    "kind": "listItem",
    "top": 943,
    "h": 113,
-   "style": "09426f0f",
+   "style": "417e077c",
    "content": "401354a8",
    "text": "Immutability. The record should be append-only. "
   },
@@ -96,7 +96,7 @@
    "kind": "listItem",
    "top": 1056,
    "h": 113,
-   "style": "fbc51be2",
+   "style": "e47bb1b9",
    "content": "600280c2",
    "text": "Record the rendered text, or its exact version, "
   },
@@ -105,7 +105,7 @@
    "kind": "listItem",
    "top": 1169,
    "h": 139,
-   "style": "3cce0160",
+   "style": "f8a6e55d",
    "content": "cef00529",
    "text": "One confirmation per org per policy is standard "
   },
@@ -114,7 +114,7 @@
    "kind": "listItem",
    "top": 1309,
    "h": 123,
-   "style": "aa1e5282",
+   "style": "2cd589c9",
    "content": "beeae5fa",
    "text": "Precedence over approval. Acknowledgment must no"
   },
@@ -123,7 +123,7 @@
    "kind": "heading",
    "top": 1432,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "b0668d10",
    "text": "What you might be missing"
   },
@@ -132,7 +132,7 @@
    "kind": "listItem",
    "top": 1497,
    "h": 132,
-   "style": "eb0c6690",
+   "style": "cfdadf0d",
    "content": "2f9ffc01",
    "text": "Legal review of the acknowledgment text itself. "
   },
@@ -141,7 +141,7 @@
    "kind": "listItem",
    "top": 1629,
    "h": 132,
-   "style": "81b4e85b",
+   "style": "dba32042",
    "content": "f519fd3b",
    "text": "Onboarding vs. threshold semantics. Prior art su"
   },
@@ -150,7 +150,7 @@
    "kind": "listItem",
    "top": 1761,
    "h": 80,
-   "style": "beaf51d4",
+   "style": "2a5d57f1",
    "content": "c2a9386a",
    "text": "Export/discovery. Support and legal need to answ"
   },
@@ -159,7 +159,7 @@
    "kind": "listItem",
    "top": 1842,
    "h": 123,
-   "style": "9767accb",
+   "style": "83ba36c3",
    "content": "dd9fa340",
    "text": "Don't overengineer. Your note rejecting a generi"
   },
@@ -168,7 +168,7 @@
    "kind": "paragraph",
    "top": 1965,
    "h": 122,
-   "style": "dd09001c",
+   "style": "24ce887b",
    "content": "b69a7120",
    "text": "Sources: [^a] Stripe ToS acceptance — https://do"
   },
@@ -177,7 +177,7 @@
    "kind": "paragraph",
    "top": 2086,
    "h": 44,
-   "style": "a90821b0",
+   "style": "1a908c49",
    "content": "dc0b6beb",
    "text": "References"
   },
@@ -186,7 +186,7 @@
    "kind": "rule",
    "top": 2130,
    "h": 47,
-   "style": "072e3767",
+   "style": "afaa16b2",
    "content": "811c9dc5",
    "text": ""
   },
@@ -195,7 +195,7 @@
    "kind": "heading",
    "top": 2177,
    "h": 59,
-   "style": "9b1c1142",
+   "style": "fd5f9d4d",
    "content": "3ed79281",
    "text": "What to avoid"
   },
@@ -204,7 +204,7 @@
    "kind": "paragraph",
    "top": 2236,
    "h": 96,
-   "style": "c5b6bcc7",
+   "style": "db7d784e",
    "content": "31f83aff",
    "text": "It means a \"fair use\" threshold set at a level t"
   },
@@ -213,7 +213,7 @@
    "kind": "heading",
    "top": 2331,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "48b5991f",
    "text": "The mechanics"
   },
@@ -222,7 +222,7 @@
    "kind": "paragraph",
    "top": 2397,
    "h": 32,
-   "style": "47358957",
+   "style": "52540cc2",
    "content": "6ce5f78b",
    "text": "The tell-tale pattern works like this:"
   },
@@ -231,7 +231,7 @@
    "kind": "listItem",
    "top": 2429,
    "h": 28,
-   "style": "9db02213",
+   "style": "59ee98e6",
    "content": "1b4c235f",
    "text": "The plan is advertised as \"unlimited.\" That's th"
   },
@@ -240,7 +240,7 @@
    "kind": "listItem",
    "top": 2457,
    "h": 106,
-   "style": "d20e195d",
+   "style": "1450b260",
    "content": "7413bc5a",
    "text": "The threshold is set at or below typical healthy"
   },
@@ -249,7 +249,7 @@
    "kind": "listItem",
    "top": 2564,
    "h": 97,
-   "style": "f1f23456",
+   "style": "72fd0f8d",
    "content": "8d97b99d",
    "text": "Crossing it triggers a commercial event, not a c"
   },
@@ -258,7 +258,7 @@
    "kind": "paragraph",
    "top": 2661,
    "h": 70,
-   "style": "9f2bdeb1",
+   "style": "3f20f964",
    "content": "7e082ebb",
    "text": "So the \"limit\" isn't calibrated to what the infr"
   },
@@ -267,7 +267,7 @@
    "kind": "heading",
    "top": 2730,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "61785d88",
    "text": "Why it's a problem"
   },
@@ -276,7 +276,7 @@
    "kind": "listItem",
    "top": 2795,
    "h": 106,
-   "style": "78768897",
+   "style": "48fce3ea",
    "content": "7e11a2a6",
    "text": "It's a bait-and-switch on the decision variable."
   },
@@ -285,7 +285,7 @@
    "kind": "listItem",
    "top": 2902,
    "h": 80,
-   "style": "b611db7a",
+   "style": "7128931b",
    "content": "820d6f9e",
    "text": "It taxes success. Growth is exactly what you wan"
   },
@@ -294,7 +294,7 @@
    "kind": "listItem",
    "top": 2982,
    "h": 80,
-   "style": "496aadd5",
+   "style": "ef747454",
    "content": "922e658d",
    "text": "The asymmetry is dishonest. Genuine abuse protec"
   },
@@ -303,7 +303,7 @@
    "kind": "listItem",
    "top": 3062,
    "h": 123,
-   "style": "21a9e7a8",
+   "style": "3a78de69",
    "content": "73e35cf3",
    "text": "Legal/UX exposure. \"Unlimited\" with an undisclos"
   },
@@ -312,7 +312,7 @@
    "kind": "heading",
    "top": 3185,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "18d730d1",
    "text": "How to tell them apart in your own design"
   },
@@ -321,7 +321,7 @@
    "kind": "table",
    "top": 3250,
    "h": 224,
-   "style": "a1df97cc",
+   "style": "d5c952f5",
    "content": "8fb8e333",
    "text": "SignalGenuine fair useDisguised revenue triggerT"
   },
@@ -330,7 +330,7 @@
    "kind": "paragraph",
    "top": 3474,
    "h": 174,
-   "style": "044563b5",
+   "style": "4f4175d8",
    "content": "faef80fb",
    "text": "This is why your design choice matters: your sel"
   },
@@ -339,7 +339,7 @@
    "kind": "rule",
    "top": 3648,
    "h": 47,
-   "style": "072e3767",
+   "style": "afaa16b2",
    "content": "811c9dc5",
    "text": ""
   },
@@ -348,7 +348,7 @@
    "kind": "heading",
    "top": 3695,
    "h": 59,
-   "style": "9b1c1142",
+   "style": "fd5f9d4d",
    "content": "0129c05d",
    "text": "Technical landscape"
   },
@@ -357,7 +357,7 @@
    "kind": "paragraph",
    "top": 3754,
    "h": 44,
-   "style": "c9121a91",
+   "style": "50afec7c",
    "content": "2a7d444d",
    "text": "Here's the conventional landscape, mapped onto y"
   },
@@ -366,7 +366,7 @@
    "kind": "heading",
    "top": 3798,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "ff1e8693",
    "text": "The canonical structure"
   },
@@ -375,7 +375,7 @@
    "kind": "paragraph",
    "top": 3863,
    "h": 96,
-   "style": "a5243a08",
+   "style": "97066947",
    "content": "2b891af9",
    "text": "The mature pattern across GDPR-driven systems is"
   },
@@ -384,7 +384,7 @@
    "kind": "code",
    "top": 3959,
    "h": 542,
-   "style": "92d17040",
+   "style": "65705011",
    "content": "fa5ea2b7",
    "text": "-- Versioned text: the source of truth for what "
   },
@@ -393,7 +393,7 @@
    "kind": "paragraph",
    "top": 4500,
    "h": 32,
-   "style": "80108dae",
+   "style": "64f6e471",
    "content": "5fab6519",
    "text": "Three properties define this shape everywhere it"
   },
@@ -402,7 +402,7 @@
    "kind": "listItem",
    "top": 4533,
    "h": 106,
-   "style": "61a61608",
+   "style": "84554657",
    "content": "bc20827a",
    "text": "Append-only events. \"Never update a consent reco"
   },
@@ -411,7 +411,7 @@
    "kind": "listItem",
    "top": 4639,
    "h": 106,
-   "style": "d1ac3042",
+   "style": "513e56fd",
    "content": "1c9b5bac",
    "text": "Text versioning is a separate entity. The acknow"
   },
@@ -420,7 +420,7 @@
    "kind": "listItem",
    "top": 4745,
    "h": 71,
-   "style": "aa815018",
+   "style": "3b143ed9",
    "content": "63024fb5",
    "text": "Current state is a view/projection. Regulators a"
   },
@@ -429,7 +429,7 @@
    "kind": "paragraph",
    "top": 4816,
    "h": 122,
-   "style": "46831254",
+   "style": "bbd21b5b",
    "content": "12b8f772",
    "text": "The conventional field set (who, when, what text"
   },
@@ -438,7 +438,7 @@
    "kind": "paragraph",
    "top": 4938,
    "h": 148,
-   "style": "d8d546ea",
+   "style": "565ee2dd",
    "content": "cb247fe4",
    "text": "One design note from the prior art that applies "
   },
@@ -447,7 +447,7 @@
    "kind": "heading",
    "top": 5085,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "962bbf5d",
    "text": "Model relationships"
   },
@@ -456,7 +456,7 @@
    "kind": "paragraph",
    "top": 5151,
    "h": 32,
-   "style": "bec1df3d",
+   "style": "826f861c",
    "content": "6eca1dac",
    "text": "The relationship pattern is deliberately loose:"
   },
@@ -465,7 +465,7 @@
    "kind": "listItem",
    "top": 5183,
    "h": 54,
-   "style": "9728c265",
+   "style": "e916467c",
    "content": "b10a0ce0",
    "text": "acknowledgment → policy_text (many-to-one, FK to"
   },
@@ -474,7 +474,7 @@
    "kind": "listItem",
    "top": 5237,
    "h": 28,
-   "style": "1a2ea5c3",
+   "style": "fea0d5fa",
    "content": "0e329352",
    "text": "acknowledgment → org (many-to-one) — the scope"
   },
@@ -483,7 +483,7 @@
    "kind": "listItem",
    "top": 5266,
    "h": 80,
-   "style": "1658bb2c",
+   "style": "ea92af42",
    "content": "fbe079f8",
    "text": "acknowledgment → actor (many-to-one, or pseudony"
   },
@@ -492,7 +492,7 @@
    "kind": "listItem",
    "top": 5346,
    "h": 71,
-   "style": "2ebe4abb",
+   "style": "c3fc54a8",
    "content": "44ffef2a",
    "text": "No FK to subscription/entitlement tables at all."
   },
@@ -501,7 +501,7 @@
    "kind": "paragraph",
    "top": 5417,
    "h": 148,
-   "style": "7a82205f",
+   "style": "1ee47f3a",
    "content": "771b22f2",
    "text": "There's a standard conceptual model for this: th"
   },
@@ -510,7 +510,7 @@
    "kind": "heading",
    "top": 5564,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "210205bd",
    "text": "Evolution, roughly 2008–2026"
   },
@@ -519,7 +519,7 @@
    "kind": "listItem",
    "top": 5630,
    "h": 80,
-   "style": "30248ccf",
+   "style": "969b9bf2",
    "content": "c35b35b9",
    "text": "~2008–2015 — ToS checkbox era. A tos_accepted_at"
   },
@@ -528,7 +528,7 @@
    "kind": "listItem",
    "top": 5710,
    "h": 106,
-   "style": "05c2f01c",
+   "style": "e073431d",
    "content": "a20a63c2",
    "text": "2016–2018 — GDPR forces event-grade records. Art"
   },
@@ -537,7 +537,7 @@
    "kind": "listItem",
    "top": 5816,
    "h": 80,
-   "style": "12394bc4",
+   "style": "be85b3a3",
    "content": "3b16004d",
    "text": "2019–2022 — Standardization and semantics. ISO/I"
   },
@@ -546,7 +546,7 @@
    "kind": "listItem",
    "top": 5896,
    "h": 132,
-   "style": "68dcc915",
+   "style": "0a246660",
    "content": "736f859c",
    "text": "2020–present — Developer-first and enforcement-a"
   },
@@ -555,7 +555,7 @@
    "kind": "listItem",
    "top": 6029,
    "h": 123,
-   "style": "acca7e3d",
+   "style": "ee2aec56",
    "content": "9efb813f",
    "text": "2025–present — API-first and domain proliferatio"
   },
@@ -564,7 +564,7 @@
    "kind": "heading",
    "top": 6152,
    "h": 65,
-   "style": "193d1d16",
+   "style": "629845e5",
    "content": "d875d815",
    "text": "Modern tooling worth knowing (and probably not a"
   },
@@ -573,7 +573,7 @@
    "kind": "table",
    "top": 6217,
    "h": 440,
-   "style": "0c663eae",
+   "style": "46ab15b9",
    "content": "018ecb22",
    "text": "OptionWhat it isFit for youOneTrust CMPEnterpris"
   },
@@ -582,7 +582,7 @@
    "kind": "paragraph",
    "top": 6657,
    "h": 200,
-   "style": "2b5e84f2",
+   "style": "52a78015",
    "content": "e35428a2",
    "text": "For your scope — one policy, org-scoped, confirm"
   },
@@ -591,7 +591,7 @@
    "kind": "paragraph",
    "top": 6857,
    "h": 44,
-   "style": "a90821b0",
+   "style": "1a908c49",
    "content": "dc0b6beb",
    "text": "References"
   },
@@ -600,7 +600,7 @@
    "kind": "footnotes",
    "top": 6900,
    "h": 688,
-   "style": "3f6c931c",
+   "style": "743edf15",
    "content": "9aaa8635",
    "text": "SOC 2 Compliance: The Complete Introduction (8%)"
   }

@@ -6,7 +6,8 @@
   changes beyond the fix.
 - **Minor (X.Y → X.Y+1.0):** backwards-compatible new features.
 - **Major (X → X+1.0):** breaking changes only — persistent-format changes
-  (baseline store), CLI argument changes, or settings-key incompatibilities.
+  (baseline store), CLI argument changes, settings-key incompatibilities, or a
+  Mac or macOS version no longer supported.
 - **No day-one bursts:** v1.0.1, v2.0.0 and v3.0.0 shipped within a day with
   no policy. From 3.0.1 on, each release goes through this document.
 - **Never roll back a major:** the in-app update checker compares versions

@@ -8,7 +8,8 @@ import os
 /// One window per file: sidebar outline + reader web view, live-updated from disk.
 @MainActor
 final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, WKNavigationDelegate, NSSearchFieldDelegate, NSMenuItemValidation {
-    let url: URL
+    /// (Set once, as the window is given its document: `begin`.)
+    private(set) var url: URL
     let model = ReaderModel()
     var onClose: ((ReaderWindowController) -> Void)?
     /// Whether the document shows unread changes changed (the Dock badge counts them).
@@ -17,7 +18,7 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
     var onRetarget: ((ReaderWindowController) -> Void)?
 
     let session = DocumentSession()
-    let loader: DocumentLoader
+    private(set) var loader: DocumentLoader
     let webView: ReaderWebView
     var watcher: FileWatcher?
     private let splitController = ReaderSplitController()
@@ -84,17 +85,17 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
     /// The project folder the document's paths are relative to (an agent's
     /// working folder, from `readout --hook`), read by the loader's resolver.
     final class ProjectRootBox { var path: String? }
-    let projectRoot: ProjectRootBox
+    private(set) var projectRoot = ProjectRootBox()
     /// A project folder arrived: the next read renders the same bytes again.
     var rereadForRoot = false
 
     /// When the window was asked for, for the open-to-first-paint measurement.
-    let openedAt = Date()
+    private(set) var openedAt = Date()
     var painted = false
     var appliedOnce = false
     /// When the change being read was seen on disk (Help ▸ Performance's live updates).
     var updateSeenAt: Date?
-    let openSignpost: OSSignpostIntervalState
+    private(set) var openSignpost: OSSignpostIntervalState?
 
     /// The page shows why the first read failed (its empty state's strings
     /// changed), until the first document is applied.
@@ -166,7 +167,45 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
     /// this one goes back to it.
     weak var opener: ReaderWindowController?
 
-    init(url: URL, pendingAnchor: String? = nil, projectRoot root: String? = nil) {
+    private static let splitName = "ReaderSplit"
+    /// Made ahead, with no document yet: never shown, saved or restored (WebViewPool).
+    private(set) var isSpare = false
+
+    /// A window for `url`, made now: the file is read and parsed meanwhile (MainHandoff).
+    convenience init(url: URL, pendingAnchor: String? = nil, projectRoot: String? = nil) {
+        let asked = Date()
+        SmokeTest.noteLaunchPhase("window_init")
+        self.init(page: WebViewPool.shared.take(), for: url)
+        begin(url, pendingAnchor: pendingAnchor, projectRoot: projectRoot, askedAt: asked)
+        build()
+        finish()
+    }
+
+    /// The window the next open takes (WebViewPool): built whole, its toolbar,
+    /// outline and `page` in place, waiting for a document (`open`).
+    convenience init(sparePage page: ReaderWebView) {
+        self.init(page: page, for: URL(fileURLWithPath: "/"))
+        isSpare = true
+        window?.isRestorable = false
+        build()
+        window?.contentView?.layoutSubtreeIfNeeded()
+    }
+
+    /// The spare window takes its document.
+    func open(_ url: URL, pendingAnchor: String?, projectRoot: String?) {
+        guard isSpare else { return }
+        isSpare = false
+        begin(url, pendingAnchor: pendingAnchor, projectRoot: projectRoot, askedAt: Date())
+        webView.navigationDelegate = self
+        // (Named only now: a spare window neither saves the outline's width nor keeps an old one.)
+        splitController.splitView.autosaveName = Self.splitName
+        window?.isRestorable = true
+        finish()
+    }
+
+    /// The document: its file is watched, read and parsed from here on.
+    private func begin(_ url: URL, pendingAnchor: String?, projectRoot root: String?, askedAt: Date) {
+        openedAt = askedAt
         openSignpost = ReaderPerf.signposter.beginInterval("open")
         self.url = url.standardizedFileURL
         let base = self.url.deletingLastPathComponent()
@@ -175,13 +214,20 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
         if let root, root != stored { BaselineStore.saveProjectRoot(root, for: self.url) }
         let project = ProjectRootBox()
         project.path = root ?? stored
-        self.projectRoot = project
-        self.loader = DocumentLoader(url: self.url) {
+        projectRoot = project
+        loader = DocumentLoader(url: self.url) {
             FileResolver(baseDirectory: base, project: project.path, workspaces: AppSettings.shared.workspaces)
         }
-        SmokeTest.noteLaunchPhase("window_init")
-        self.webView = WebViewPool.shared.take()
-        self.whenLoaded = WhenLoaded(anchor: pendingAnchor)
+        whenLoaded = WhenLoaded(anchor: pendingAnchor)
+        watcher = FileWatcher(url: self.url, onChange: { [weak self] change in self?.fileChanged(change) },
+                              onRetarget: { [weak self] target in if let self { self.retargeted(to: target) } })
+        load()
+    }
+
+    private init(page: ReaderWebView, for url: URL) {
+        self.url = url
+        loader = DocumentLoader(url: url) { FileResolver(baseDirectory: url, project: nil, workspaces: []) }
+        webView = page
 
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1060, height: 820),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -199,16 +245,20 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
         window.identifier = NSUserInterfaceItemIdentifier("reader-" + UUID().uuidString)
         super.init(window: window)
         window.delegate = self
+    }
 
-        // The file is read and parsed while the window is made (MainHandoff).
-        watcher = FileWatcher(url: self.url, onChange: { [weak self] change in self?.fileChanged(change) },
-                              onRetarget: { [weak self] target in if let self { self.retargeted(to: target) } })
-        load()
-
+    /// What the window is made of, whatever its document.
+    private func build() {
         buildContent()
         buildToolbar()
         configureWebView()
         observeSettings()
+        model.onSelectHeading = { [weak self] slot in self?.jumpToHeading(slot) }
+    }
+
+    /// What of the window is its document's, and the frame windows have now.
+    private func finish() {
+        guard let window else { return }
         // The first window's page up (the spare made at launch, or one made for it).
         webView.whenReady { SmokeTest.noteLaunchPhase("page_ready") }
 
@@ -222,8 +272,6 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
         window.setFrameUsingName(Self.frameName)
         // Before the window shows: the page lays out once, at its width.
         fitSidebar()
-
-        model.onSelectHeading = { [weak self] slot in self?.jumpToHeading(slot) }
     }
 
     @available(*, unavailable)
@@ -265,7 +313,7 @@ final class ReaderWindowController: NSWindowController, NSWindowDelegate, NSTool
 
         splitController.splitViewItems = [sidebarItem, contentItem]
         splitController.willToggleSidebar = { [weak self] show in self?.sidebarToggled(show: show) }
-        splitController.splitView.autosaveName = "ReaderSplit"
+        if !isSpare { splitController.splitView.autosaveName = Self.splitName }
         window?.contentViewController = splitController
         window?.setContentSize(NSSize(width: 1060, height: 820))
     }
